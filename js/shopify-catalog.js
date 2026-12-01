@@ -43,11 +43,35 @@
     return null;
   }
 
+  function wait(ms) {
+    if (!ms) return Promise.resolve();
+    return new Promise(function (resolve) {
+      setTimeout(resolve, ms);
+    });
+  }
+
+  function withRetries(fn, attempts, delayMs) {
+    var lastError;
+    var attempt = 0;
+    function run() {
+      attempt += 1;
+      return Promise.resolve()
+        .then(fn)
+        .catch(function (error) {
+          lastError = error;
+          if (attempt >= attempts) throw lastError;
+          return wait(delayMs).then(run);
+        });
+    }
+    return run();
+  }
+
   return {
     formatPrice: formatPrice,
     isValidHandle: isValidHandle,
     productPageUrl: productPageUrl,
     isAllowedCheckoutUrl: isAllowedCheckoutUrl,
-    pickVariant: pickVariant
+    pickVariant: pickVariant,
+    withRetries: withRetries
   };
 });

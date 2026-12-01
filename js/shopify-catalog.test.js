@@ -79,3 +79,25 @@ test("pickVariant prend le premier variant en vente", function () {
   assert.equal(shop.pickVariant([{ id: "x", availableForSale: false, price: { amount: "1", currencyCode: "EUR" } }]), null);
   assert.equal(shop.pickVariant(null), null);
 });
+
+test("withRetries s'arrête au troisième échec", async function () {
+  var calls = 0;
+  await assert.rejects(function () {
+    return shop.withRetries(function () {
+      calls += 1;
+      return Promise.reject(new Error("reseau"));
+    }, 3, 0);
+  }, /reseau/);
+  assert.equal(calls, 3);
+});
+
+test("withRetries rend le premier succès", async function () {
+  var calls = 0;
+  var value = await shop.withRetries(function () {
+    calls += 1;
+    if (calls < 2) return Promise.reject(new Error("reseau"));
+    return Promise.resolve("ok");
+  }, 3, 0);
+  assert.equal(value, "ok");
+  assert.equal(calls, 2);
+});
