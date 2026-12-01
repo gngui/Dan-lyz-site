@@ -173,6 +173,72 @@
     if (soonOn) soonOn.remove();
   }
 
+  function bindBuy(buy, config, fetchImpl, delayMs, view) {
+    if (buy.getAttribute("data-bound") === "1") return;
+    buy.setAttribute("data-bound", "1");
+    buy.addEventListener("click", function (event) {
+      var variantId = buy.getAttribute("data-variant-id");
+      if (!variantId || !config.storefrontToken) return;
+      event.preventDefault();
+      if (buy.getAttribute("data-busy") === "1") return;
+      var label = buy.textContent;
+      buy.setAttribute("data-busy", "1");
+      buy.textContent = "Connexion…";
+      withRetries(function () {
+        return storefront(config, CART_MUTATION, { variantId: variantId }, fetchImpl).then(checkoutUrlFromCart);
+      }, 3, delayMs).then(function (url) {
+        var dest = isAllowedCheckoutUrl(url, config.myshopifyDomain, config.publicDomain) ? url : buy.href;
+        view.location.assign(dest);
+      }).catch(function () {
+        buy.textContent = label;
+        buy.removeAttribute("data-busy");
+        view.location.assign(buy.href);
+      });
+    });
+  }
+
+  function loadCatalog(doc, config, fetchImpl, delayMs) {
+    if (delayMs === undefined) delayMs = 1000;
+    var view = doc.defaultView;
+    var articles = Array.prototype.slice.call(doc.querySelectorAll("[data-handle]"));
+    articles.forEach(function (article) {
+      var handle = article.getAttribute("data-handle");
+      var buy = article.querySelector("[data-buy]");
+      if (buy && isValidHandle(handle) && config.publicDomain) {
+        buy.href = productPageUrl(config.publicDomain, handle);
+        bindBuy(buy, config, fetchImpl, delayMs, view);
+      }
+    });
+    if (!config.myshopifyDomain || !config.storefrontToken) return Promise.resolve();
+    var handles = [];
+    articles.forEach(function (article) {
+      var handle = article.getAttribute("data-handle");
+      if (isValidHandle(handle)) handles.push(handle);
+    });
+    if (!handles.length) return Promise.resolve();
+    return withRetries(function () {
+      return storefront(config, PRODUCTS_QUERY, {
+        query: handles.map(function (handle) { return "handle:" + handle; }).join(" OR ")
+      }, fetchImpl);
+    }, 3, delayMs).then(function (data) {
+      var byHandle = {};
+      var edges = data.products && data.products.edges ? data.products.edges : [];
+      edges.forEach(function (edge) {
+        var product = normalizeProduct(edge.node);
+        byHandle[product.handle] = product;
+      });
+      articles.forEach(function (article) {
+        var product = byHandle[article.getAttribute("data-handle")];
+        if (!product) return;
+        applyProduct(article, product, config.publicDomain);
+        var buy = article.querySelector("[data-buy]");
+        if (buy) bindBuy(buy, config, fetchImpl, delayMs, view);
+      });
+    }).catch(function () {
+      return undefined;
+    });
+  }
+
   return {
     formatPrice: formatPrice,
     isValidHandle: isValidHandle,
@@ -184,6 +250,7 @@
     storefront: storefront,
     checkoutUrlFromCart: checkoutUrlFromCart,
     applyProduct: applyProduct,
+    loadCatalog: loadCatalog,
     PRODUCTS_QUERY: PRODUCTS_QUERY,
     CART_MUTATION: CART_MUTATION
   };

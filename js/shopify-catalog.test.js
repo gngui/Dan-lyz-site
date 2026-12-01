@@ -323,3 +323,139 @@ test("applyProduct marque épuisé et retire Commander", function () {
   assert.equal(article.querySelector("ul.specs") !== null, true);
   assert.equal(article.querySelector("img").src, "images/elna.png");
 });
+
+function catalogDoc() {
+  var article = el("article", "product");
+  article.setAttribute("data-handle", "kit-coupe-dor");
+  var h3 = el("h3", "");
+  h3.textContent = "Kit";
+  var buy = el("a", "more");
+  buy.setAttribute("data-buy", "");
+  buy.textContent = "Commander";
+  article.appendChild(h3);
+  article.appendChild(buy);
+  var location = { assigned: "", assign: function (url) { this.assigned = url; } };
+  return {
+    article: article,
+    defaultView: { location: location },
+    querySelectorAll: function () { return [article]; }
+  };
+}
+
+var LIVE_CONFIG = {
+  myshopifyDomain: "boutique.myshopify.com",
+  publicDomain: "boutique.myshopify.com",
+  storefrontToken: "public-token",
+  apiVersion: "2026-10"
+};
+
+function productResponse() {
+  return {
+    ok: true,
+    json: function () {
+      return Promise.resolve({
+        data: {
+          products: {
+            edges: [{
+              node: {
+                handle: "kit-coupe-dor",
+                title: "Kit Coupe d'Or",
+                description: "Méthode",
+                featuredImage: null,
+                variants: { edges: [{ node: { id: "gid://shopify/ProductVariant/7", availableForSale: true, price: { amount: "190.00", currencyCode: "EUR" } } }] }
+              }
+            }]
+          }
+        }
+      });
+    }
+  };
+}
+
+test("loadCatalog ouvre le paiement et ignore le second clic", async function () {
+  var doc = catalogDoc();
+  var calls = 0;
+  var fetchImpl = function (url, options) {
+    calls += 1;
+    var body = JSON.parse(options.body);
+    if (body.query.indexOf("cartCreate") >= 0) {
+      return Promise.resolve({
+        ok: true,
+        json: function () {
+          return Promise.resolve({ data: { cartCreate: { cart: { checkoutUrl: "https://boutique.myshopify.com/cart/c/1" }, userErrors: [] } } });
+        }
+      });
+    }
+    return Promise.resolve(productResponse());
+  };
+  await shop.loadCatalog(doc, LIVE_CONFIG, fetchImpl, 0);
+  assert.equal(doc.article.querySelector("h3").textContent, "Kit Coupe d'Or");
+  var prevented = 0;
+  var listener = doc.article.querySelector("[data-buy]").listeners.click[0];
+  listener({ preventDefault: function () { prevented += 1; } });
+  listener({ preventDefault: function () { prevented += 1; } });
+  await new Promise(function (resolve) { setTimeout(resolve, 0); });
+  assert.equal(prevented, 2);
+  assert.equal(calls, 2);
+  assert.equal(doc.defaultView.location.assigned, "https://boutique.myshopify.com/cart/c/1");
+});
+
+test("loadCatalog s'arrête après trois échecs de lecture", async function () {
+  var doc = catalogDoc();
+  var calls = 0;
+  var fetchImpl = function () {
+    calls += 1;
+    return Promise.reject(new Error("reseau"));
+  };
+  await shop.loadCatalog(doc, LIVE_CONFIG, fetchImpl, 0);
+  assert.equal(calls, 3);
+  assert.equal(doc.article.querySelector("h3").textContent, "Kit");
+  assert.equal(doc.article.querySelector("[data-buy]").href, "https://boutique.myshopify.com/products/kit-coupe-dor");
+});
+
+test("un handle absent de la réponse ne relance pas la requête", async function () {
+  var doc = catalogDoc();
+  var calls = 0;
+  var fetchImpl = function () {
+    calls += 1;
+    return Promise.resolve({
+      ok: true,
+      json: function () { return Promise.resolve({ data: { products: { edges: [] } } }); }
+    });
+  };
+  await shop.loadCatalog(doc, LIVE_CONFIG, fetchImpl, 0);
+  assert.equal(calls, 1);
+  assert.equal(doc.article.querySelector("h3").textContent, "Kit");
+});
+
+test("sans token, le lien pointe vers la fiche et aucun appel ne part", async function () {
+  var doc = catalogDoc();
+  var calls = 0;
+  await shop.loadCatalog(doc, {
+    myshopifyDomain: "boutique.myshopify.com",
+    publicDomain: "boutique.myshopify.com",
+    storefrontToken: "",
+    apiVersion: "2026-10"
+  }, function () { calls += 1; return Promise.reject(new Error("ne pas appeler")); }, 0);
+  assert.equal(calls, 0);
+  assert.equal(doc.article.querySelector("[data-buy]").href, "https://boutique.myshopify.com/products/kit-coupe-dor");
+});
+
+test("trois échecs de panier ouvrent la fiche produit", async function () {
+  var doc = catalogDoc();
+  var carts = 0;
+  var fetchImpl = function (url, options) {
+    var body = JSON.parse(options.body);
+    if (body.query.indexOf("cartCreate") >= 0) {
+      carts += 1;
+      return Promise.reject(new Error("reseau"));
+    }
+    return Promise.resolve(productResponse());
+  };
+  await shop.loadCatalog(doc, LIVE_CONFIG, fetchImpl, 0);
+  doc.article.querySelector("[data-buy]").listeners.click[0]({ preventDefault: function () {} });
+  await new Promise(function (resolve) { setTimeout(resolve, 0); });
+  assert.equal(carts, 3);
+  assert.equal(doc.article.querySelector("[data-buy]").textContent, "Commander");
+  assert.equal(doc.defaultView.location.assigned, "https://boutique.myshopify.com/products/kit-coupe-dor");
+});
