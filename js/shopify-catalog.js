@@ -66,12 +66,62 @@
     return run();
   }
 
+  var PRODUCTS_QUERY = "query Products($query: String!) { products(first: 50, query: $query) { edges { node { handle title description featuredImage { url altText } variants(first: 20) { edges { node { id availableForSale price { amount currencyCode } } } } } } } }";
+
+  var CART_MUTATION = "mutation CartCreate($variantId: ID!) { cartCreate(input: { lines: [{ merchandiseId: $variantId, quantity: 1 }] }) { cart { checkoutUrl } userErrors { message } } }";
+
+  function normalizeProduct(node) {
+    var edges = node.variants && node.variants.edges ? node.variants.edges : [];
+    return {
+      handle: node.handle,
+      title: node.title,
+      description: node.description || "",
+      imageUrl: node.featuredImage ? node.featuredImage.url : undefined,
+      imageAlt: (node.featuredImage && node.featuredImage.altText) || node.title,
+      variants: edges.map(function (edge) { return edge.node; })
+    };
+  }
+
+  function storefront(config, query, variables, fetchImpl) {
+    return fetchImpl(
+      "https://" + config.myshopifyDomain + "/api/" + config.apiVersion + "/graphql.json",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json",
+          "X-Shopify-Storefront-Access-Token": config.storefrontToken
+        },
+        body: JSON.stringify({ query: query, variables: variables })
+      }
+    ).then(function (response) {
+      if (!response.ok) throw new Error("http " + response.status);
+      return response.json();
+    }).then(function (body) {
+      if (!body || !body.data) throw new Error("no data");
+      return body.data;
+    });
+  }
+
+  function checkoutUrlFromCart(data) {
+    var payload = data && data.cartCreate;
+    if (!payload) throw new Error("no cart");
+    if (payload.userErrors && payload.userErrors.length) throw new Error("userErrors");
+    if (!payload.cart || !payload.cart.checkoutUrl) throw new Error("no checkout");
+    return payload.cart.checkoutUrl;
+  }
+
   return {
     formatPrice: formatPrice,
     isValidHandle: isValidHandle,
     productPageUrl: productPageUrl,
     isAllowedCheckoutUrl: isAllowedCheckoutUrl,
     pickVariant: pickVariant,
-    withRetries: withRetries
+    withRetries: withRetries,
+    normalizeProduct: normalizeProduct,
+    storefront: storefront,
+    checkoutUrlFromCart: checkoutUrlFromCart,
+    PRODUCTS_QUERY: PRODUCTS_QUERY,
+    CART_MUTATION: CART_MUTATION
   };
 });
