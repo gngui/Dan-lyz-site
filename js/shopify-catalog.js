@@ -111,6 +111,68 @@
     return payload.cart.checkoutUrl;
   }
 
+  function applyProduct(article, product, publicDomain) {
+    var titleEl = article.querySelector("h3") || article.querySelector(".t > b") || article.querySelector("h2");
+    if (titleEl) titleEl.textContent = product.title;
+
+    if (product.description) {
+      var paragraph = article.querySelector("p.lead") || article.querySelector(".body > p");
+      if (!paragraph) {
+        paragraph = article.ownerDocument.createElement("p");
+        var slot = article.querySelector(".t");
+        if (slot) slot.insertBefore(paragraph, article.querySelector(".pr"));
+      }
+      paragraph.textContent = product.description;
+      var specs = article.querySelector("ul.specs");
+      if (specs) specs.remove();
+    }
+
+    var img = article.querySelector("img");
+    if (img && typeof product.imageUrl === "string" && product.imageUrl.indexOf("https://") === 0) {
+      img.src = product.imageUrl;
+      img.alt = product.imageAlt || product.title;
+    }
+
+    var variant = pickVariant(product.variants);
+    var priceEl = article.querySelector(".tarif") || article.querySelector(".pr");
+    var buy = article.querySelector("[data-buy]");
+    if (!variant) {
+      if (buy) buy.remove();
+      if (!article.querySelector(".out")) {
+        var badge = article.ownerDocument.createElement("span");
+        badge.className = "out";
+        badge.textContent = "Épuisé";
+        var host = article.querySelector(".t") || article.querySelector(".buyline") || article;
+        host.insertBefore(badge, host.firstChild);
+      }
+      var soon = article.querySelector(".soon");
+      if (soon) soon.textContent = "Indisponible";
+      return;
+    }
+
+    if (priceEl) priceEl.textContent = formatPrice(variant.price.amount, variant.price.currencyCode);
+    if (!buy) {
+      buy = article.ownerDocument.createElement("a");
+      var buyline = article.querySelector(".buyline");
+      if (buyline) {
+        buy.className = "btn btn-teal";
+        buyline.appendChild(buy);
+      } else {
+        buy.className = "more";
+        var small = article.querySelector(".t");
+        if (small) small.appendChild(buy);
+      }
+      buy.textContent = "Commander";
+      buy.setAttribute("data-buy", "");
+    }
+    buy.href = productPageUrl(publicDomain, product.handle);
+    buy.setAttribute("data-variant-id", variant.id);
+    var out = article.querySelector(".out");
+    if (out) out.remove();
+    var soonOn = article.querySelector(".soon");
+    if (soonOn) soonOn.remove();
+  }
+
   return {
     formatPrice: formatPrice,
     isValidHandle: isValidHandle,
@@ -121,6 +183,7 @@
     normalizeProduct: normalizeProduct,
     storefront: storefront,
     checkoutUrlFromCart: checkoutUrlFromCart,
+    applyProduct: applyProduct,
     PRODUCTS_QUERY: PRODUCTS_QUERY,
     CART_MUTATION: CART_MUTATION
   };

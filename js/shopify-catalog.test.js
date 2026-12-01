@@ -166,3 +166,160 @@ test("checkoutUrlFromCart exige une URL et refuse userErrors", function () {
     shop.checkoutUrlFromCart({ cartCreate: { cart: {}, userErrors: [] } });
   });
 });
+
+function el(tag, classValue) {
+  var node = {
+    tag: tag,
+    classValue: classValue || "",
+    attrs: {},
+    text: "",
+    children: [],
+    parent: null,
+    listeners: {}
+  };
+  Object.defineProperty(node, "textContent", {
+    get: function () { return node.text; },
+    set: function (value) { node.text = String(value); }
+  });
+  Object.defineProperty(node, "className", {
+    get: function () { return node.classValue; },
+    set: function (value) { node.classValue = value; }
+  });
+  Object.defineProperty(node, "src", {
+    get: function () { return node.attrs.src || ""; },
+    set: function (value) { node.attrs.src = value; }
+  });
+  Object.defineProperty(node, "alt", {
+    get: function () { return node.attrs.alt || ""; },
+    set: function (value) { node.attrs.alt = value; }
+  });
+  Object.defineProperty(node, "href", {
+    get: function () { return node.attrs.href || ""; },
+    set: function (value) { node.attrs.href = value; }
+  });
+  Object.defineProperty(node, "firstChild", {
+    get: function () { return node.children[0] || null; }
+  });
+  node.setAttribute = function (name, value) { node.attrs[name] = String(value); };
+  node.getAttribute = function (name) {
+    return Object.prototype.hasOwnProperty.call(node.attrs, name) ? node.attrs[name] : null;
+  };
+  node.removeAttribute = function (name) { delete node.attrs[name]; };
+  node.appendChild = function (child) { child.parent = node; node.children.push(child); return child; };
+  node.insertBefore = function (child, before) {
+    child.parent = node;
+    var index = node.children.indexOf(before);
+    if (index < 0) node.children.push(child);
+    else node.children.splice(index, 0, child);
+    return child;
+  };
+  node.remove = function () {
+    if (!node.parent) return;
+    var index = node.parent.children.indexOf(node);
+    if (index >= 0) node.parent.children.splice(index, 1);
+    node.parent = null;
+  };
+  node.querySelector = function (selector) { return query(node, selector); };
+  node.addEventListener = function (type, fn) {
+    node.listeners[type] = node.listeners[type] || [];
+    node.listeners[type].push(fn);
+  };
+  node.ownerDocument = { createElement: function (name) { return el(name, ""); } };
+  return node;
+}
+
+function query(node, selector) {
+  var all = [];
+  walk(node, all);
+  for (var i = 0; i < all.length; i++) {
+    if (matches(all[i], selector)) return all[i];
+  }
+  return null;
+}
+
+function walk(node, all) {
+  node.children.forEach(function (child) {
+    all.push(child);
+    walk(child, all);
+  });
+}
+
+function matches(node, selector) {
+  if (selector === "h3") return node.tag === "h3";
+  if (selector === "h2") return node.tag === "h2";
+  if (selector === ".t > b") return node.tag === "b" && node.parent && node.parent.className === "t";
+  if (selector === "p.lead") return node.tag === "p" && node.className === "lead";
+  if (selector === ".body > p") return node.tag === "p" && node.parent && node.parent.className === "body";
+  if (selector === "ul.specs") return node.tag === "ul" && node.className === "specs";
+  if (selector === "img") return node.tag === "img";
+  if (selector === ".tarif") return node.className === "tarif";
+  if (selector === ".pr") return node.className === "pr";
+  if (selector === "[data-buy]") return node.attrs["data-buy"] !== undefined;
+  if (selector === ".out") return node.className === "out";
+  if (selector === ".soon") return node.className === "soon";
+  if (selector === ".t") return node.className === "t";
+  if (selector === ".buyline") return node.className === "buyline";
+  return false;
+}
+
+function machineCard() {
+  var article = el("article", "product");
+  var img = el("img", "");
+  img.src = "images/elna.png";
+  var body = el("div", "body");
+  var h3 = el("h3", "");
+  h3.textContent = "Ancien titre";
+  var p = el("p", "");
+  p.textContent = "Ancien texte";
+  var specs = el("ul", "specs");
+  var price = el("p", "tarif");
+  var buy = el("a", "btn btn-teal");
+  buy.setAttribute("data-buy", "");
+  buy.textContent = "Commander";
+  article.appendChild(img);
+  body.appendChild(h3);
+  body.appendChild(p);
+  body.appendChild(specs);
+  var buyline = el("div", "buyline");
+  buyline.appendChild(price);
+  buyline.appendChild(buy);
+  body.appendChild(buyline);
+  article.appendChild(body);
+  return article;
+}
+
+test("applyProduct remplace la fiche et retire les puces quand Shopify a un texte", function () {
+  var article = machineCard();
+  shop.applyProduct(article, {
+    handle: "elna-experience-530",
+    title: "Elna eXperience 530",
+    description: "Machine électronique.",
+    imageUrl: "https://cdn.shopify.com/elna.jpg",
+    imageAlt: "Elna",
+    variants: [{ id: "gid://shopify/ProductVariant/4", availableForSale: true, price: { amount: "895.00", currencyCode: "EUR" } }]
+  }, "boutique.myshopify.com");
+  assert.equal(article.querySelector("h3").textContent, "Elna eXperience 530");
+  assert.equal(article.querySelector(".body > p").textContent, "Machine électronique.");
+  assert.equal(article.querySelector("ul.specs"), null);
+  assert.equal(article.querySelector(".tarif").textContent, "895,00 €");
+  assert.equal(article.querySelector("[data-buy]").href, "https://boutique.myshopify.com/products/elna-experience-530");
+  assert.equal(article.querySelector("[data-buy]").getAttribute("data-variant-id"), "gid://shopify/ProductVariant/4");
+  assert.equal(article.querySelector("img").src, "https://cdn.shopify.com/elna.jpg");
+  assert.equal(article.querySelector("img").alt, "Elna");
+});
+
+test("applyProduct marque épuisé et retire Commander", function () {
+  var article = machineCard();
+  shop.applyProduct(article, {
+    handle: "mannequin-taille-s",
+    title: "Mannequin taille S",
+    description: "",
+    imageUrl: "http://insecure.example/a.jpg",
+    imageAlt: "",
+    variants: [{ id: "gid://shopify/ProductVariant/5", availableForSale: false, price: { amount: "250.00", currencyCode: "EUR" } }]
+  }, "boutique.myshopify.com");
+  assert.equal(article.querySelector("[data-buy]"), null);
+  assert.equal(article.querySelector(".out").textContent, "Épuisé");
+  assert.equal(article.querySelector("ul.specs") !== null, true);
+  assert.equal(article.querySelector("img").src, "images/elna.png");
+});
