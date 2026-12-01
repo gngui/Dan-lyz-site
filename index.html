@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Danélyz · Machines à coudre, broderie et formation en Martinique</title>
+<meta name="description" content="Danélyz, à La Trinité en Martinique : machines à coudre, surjeteuse, broderie personnalisée pour particuliers et professionnels, accessoires, patronage et formation en ligne pour maîtriser sa machine.">
+<meta property="og:title" content="Danélyz · Cousez, brodez, créez...">
+<meta property="og:description" content="Machines à coudre, broderie personnalisée, accessoires, patronage et formation en ligne, avec plus de vingt ans d'expertise. La Trinité, Martinique.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta name="theme-color" content="#24537A">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23F7F1E8'/%3E%3Ctext x='32' y='48' text-anchor='middle' font-family='Georgia,serif' font-weight='700' font-size='46' fill='%2324537A'%3ED%3C/text%3E%3Cline x1='14' y1='56' x2='44' y2='8' stroke='%23BF9150' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preload" as="image" href="images/atelier-formation.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,500;1,600&family=Poppins:wght@300;400;500;600&family=Great+Vibes&display=swap" rel="stylesheet">
+<style>
+:root{
+  --teal:#24537A; --teal-deep:#163A56; --teal-soft:#E3ECF3;
+  --gold:#BF9150; --gold-ink:#7A5524; --gold-light:#E2C48F; --cream:#F7F1E8; --sand:#ECE2D3;
+  --hibiscus:#E04A5F; --ink:#1D2A2C; --muted:#3E4C4D; --white:#fff;
+  --radius:18px; --shadow:0 18px 40px -22px rgba(22,58,86,.45);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:92px}
+body{overflow-x:clip;font-family:'Poppins',system-ui,sans-serif;color:var(--ink);background:var(--cream);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+img{max-width:100%;display:block}
+a{color:inherit;text-decoration:none}
+.wrap{width:min(1160px,100% - 40px);margin-inline:auto}
+h1,h2,h3{font-family:'Playfair Display',Georgia,serif;color:var(--teal);line-height:1.15}
+h2{font-size:clamp(1.9rem,3.4vw,2.7rem);margin-bottom:.6rem}
+h3{font-size:1.3rem}
+.script{font-family:'Great Vibes',cursive;color:var(--gold);font-weight:400}
+.kicker{display:inline-flex;align-items:center;gap:.6rem;font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold-ink);font-weight:600;margin-bottom:.9rem}
+.kicker::before{content:"";width:28px;height:2px;background:var(--gold)}
+.lead{color:var(--muted);font-size:1.05rem;max-width:58ch}
+.btn{display:inline-flex;align-items:center;gap:.55rem;padding:.9rem 1.5rem;border-radius:999px;font-weight:600;font-size:.95rem;transition:transform .2s,box-shadow .2s,background .2s;cursor:pointer;border:0;font-family:inherit}
+.btn:hover{transform:translateY(-2px)}
+.btn-gold{background:linear-gradient(135deg,var(--gold-light),var(--gold));color:var(--teal-deep);box-shadow:0 10px 24px -12px rgba(191,145,80,.9)}
+.btn-teal{background:var(--teal);color:#fff}
+.btn-teal:hover{background:var(--teal-deep)}
+.btn-ghost{border:1.5px solid var(--teal);color:var(--teal);background:transparent}
+.btn svg{width:18px;height:18px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.skip{position:absolute;left:12px;top:-40px;background:#fff;color:var(--teal);padding:.55rem .9rem;border-radius:10px;z-index:200;font-weight:600}
+.skip:focus{top:12px}
+
+body > header{position:sticky;top:0;z-index:100;width:100%;background:#F7F1E8;border-bottom:1px solid rgba(191,145,80,.35);box-shadow:0 10px 24px -20px rgba(22,58,86,.55)}
+.nav{display:flex;align-items:center;justify-content:space-between;min-height:78px;background:#F7F1E8}
+.nav .logo img,.brandmark{height:54px;width:auto}
+.menu{display:flex;align-items:center;gap:1.8rem;font-size:.93rem;font-weight:500}
+.menu a:not(.btn){position:relative;color:var(--teal)}
+.menu a:not(.btn)::after{content:"";position:absolute;left:0;bottom:-4px;width:0;height:2px;background:var(--gold);transition:width .25s}
+.menu a:not(.btn):hover::after,.menu a:not(.btn):focus-visible::after{width:100%}
+.menu .btn{padding:.65rem 1.15rem}
+.burger{display:none;background:none;border:0;cursor:pointer;padding:.5rem}
+.burger span{display:block;width:26px;height:2px;background:var(--teal);margin:6px 0;transition:.3s}
+
+.hero{position:relative;overflow:hidden;padding:3.2rem 0 3.4rem}
+.hero-grid{max-width:none;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(280px,.92fr);gap:3.4rem;align-items:center}
+.hero-photo{margin:0;justify-self:end;width:min(100%,440px)}
+.hero-photo img{width:100%;height:auto;aspect-ratio:1;object-fit:contain;object-position:center;background:#F6F1E8;border-radius:28px;border:7px solid #fff;box-shadow:0 24px 48px -28px rgba(22,58,86,.55)}
+.hero h1{font-size:clamp(2.3rem,4.2vw,3.35rem);font-weight:700;margin-bottom:1.1rem}
+.hero h1 .script{display:block;font-size:.62em;line-height:1.2;margin-top:.35rem;color:var(--gold-ink)}
+.hero .lead{margin-bottom:2rem}
+.hero-ctas{display:flex;flex-wrap:wrap;gap:.9rem}
+.tags{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:2.2rem}
+.tags span{font-size:.8rem;padding:.35rem .85rem;border-radius:999px;background:#fff;border:1px solid rgba(36,83,122,.15);color:var(--teal)}
+.band{background:var(--teal);color:#fff;position:relative}
+.band-grid{display:grid;grid-template-columns:repeat(4,1fr)}
+.band-item{display:flex;align-items:center;gap:.85rem;padding:1.15rem 1.1rem;border-right:1px solid rgba(226,196,143,.25)}
+.band-item:last-child{border-right:0}
+.band-item svg{flex:none;width:34px;height:34px;color:var(--gold-light)}
+.band-item b{display:block;font-weight:600;font-size:.95rem}
+.band-item span{font-size:.8rem;opacity:.85}
+
+section{padding:4.4rem 0}
+.center{text-align:center}
+.center .lead{margin-inline:auto}
+.center .kicker::after{content:"";width:28px;height:2px;background:var(--gold)}
+
+.cards{display:grid;grid-template-columns:repeat(6,1fr);gap:1.2rem;margin-top:2.4rem}
+.cards .card{grid-column:span 2}
+.cards .card:nth-child(4){grid-column:2 / span 2}
+.cards .card:nth-child(5){grid-column:4 / span 2}
+.card .idx{display:block;font-family:'Playfair Display',serif;font-size:.95rem;letter-spacing:.14em;color:var(--gold-ink);margin-bottom:.3rem}
+.card{background:#fff;border-radius:var(--radius);overflow:hidden;box-shadow:0 10px 30px -24px rgba(22,58,86,.6);display:flex;flex-direction:column;transition:transform .3s,box-shadow .3s}
+.card:hover{transform:translateY(-6px);box-shadow:var(--shadow)}
+.card .ph{aspect-ratio:16/10;overflow:hidden}
+.card .ph img{width:100%;height:100%;object-fit:cover;transition:transform .6s}
+.card:hover .ph img{transform:scale(1.06)}
+.card .mark{aspect-ratio:2.15/1;display:grid;place-items:center;padding:.85rem 1.1rem .75rem;background-color:#F3EBDF;background-image:repeating-linear-gradient(0deg,rgba(36,83,122,.035) 0 1px,transparent 1px 5px),repeating-linear-gradient(90deg,rgba(191,145,80,.04) 0 1px,transparent 1px 5px);border-bottom:1px solid rgba(191,145,80,.28)}
+.card .mark svg{width:min(92%,210px);height:auto;transition:transform .5s ease}
+.card:hover .mark svg{transform:translateY(-3px)}
+.card .mark.photo{position:relative;padding:0;aspect-ratio:1;background:#F6F1E8;background-image:none;overflow:hidden}
+.card .mark.photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;background:#F6F1E8;padding:.7rem}
+.card .body{padding:1.5rem 1.5rem 1.7rem;display:flex;flex-direction:column;flex:1}
+.card h3{margin-bottom:.45rem}
+.card p{color:var(--muted);font-size:.93rem;flex:1}
+.card .more{margin-top:1.1rem;font-weight:600;font-size:.88rem;color:var(--gold-ink);display:inline-flex;gap:.4rem;align-items:center}
+.card .more::after{content:"→";transition:transform .2s}
+.card:hover .more::after{transform:translateX(4px)}
+
+.split{display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:center}
+.alt{background:#fff}
+.checks{list-style:none;margin:1.6rem 0 2rem;display:grid;gap:.9rem}
+.checks li{display:flex;gap:.85rem;align-items:flex-start}
+.checks li::before{content:"";flex:none;width:24px;height:24px;margin-top:2px;border-radius:50%;background:var(--teal-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2324537A' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center/13px no-repeat}
+.frame{position:relative;max-width:420px;justify-self:center}
+.frame img{border-radius:var(--radius);box-shadow:var(--shadow);width:100%;height:auto;aspect-ratio:1;object-fit:contain;object-position:center;background:#F6F1E8}
+
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:1.4rem;margin:2rem 0}
+.duo div{background:var(--cream);border-radius:var(--radius);padding:1.5rem;border-top:4px solid var(--gold)}
+.duo div:last-child{border-top-color:var(--teal)}
+.duo h3{font-family:'Poppins',sans-serif;font-size:1rem;font-weight:600;margin-bottom:.7rem}
+.duo ul{list-style:none;display:grid;gap:.45rem;font-size:.92rem;color:var(--muted)}
+.duo li::before{content:"✦ ";color:var(--gold-ink)}
+
+.formation{background:linear-gradient(160deg,var(--teal) 0%,var(--teal-deep) 100%);color:#fff;position:relative;overflow:hidden}
+.formation::before{content:"";position:absolute;width:520px;height:520px;border-radius:50%;border:1px solid rgba(226,196,143,.18);right:-160px;top:-160px}
+.formation h2,.formation h3{color:#fff}
+.formation .kicker{color:var(--gold-light)}
+.formation .lead{color:rgba(255,255,255,.82)}
+.f-grid{display:grid;grid-template-columns:1.25fr .75fr;gap:3rem;margin-top:2.2rem;align-items:start}
+.steps{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.step{background:rgba(255,255,255,.06);border:1px solid rgba(226,196,143,.22);border-radius:14px;padding:1.2rem 1.25rem}
+.step .n{font-family:'Playfair Display',serif;font-size:1.5rem;color:var(--gold-light);line-height:1}
+.step b{display:block;margin:.35rem 0 .25rem;font-weight:600}
+.step p{font-size:.85rem;color:rgba(255,255,255,.92);line-height:1.5}
+.price{background:#fff;color:var(--ink);border-radius:var(--radius);padding:2rem;box-shadow:0 24px 50px -24px rgba(0,0,0,.5);position:sticky;top:100px}
+.price .tag{display:inline-block;background:var(--hibiscus);color:#fff;font-size:.72rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:.3rem .7rem;border-radius:999px}
+.price h3{margin:.9rem 0 .2rem;color:var(--teal)}
+.amount{font-family:'Playfair Display',serif;font-size:3.2rem;color:var(--teal);line-height:1.1}
+.amount small{font-size:1rem;color:var(--muted);font-family:'Poppins',sans-serif}
+.price .alt-price{font-size:.9rem;color:var(--muted);margin-bottom:1.2rem}
+.price .alt-price b{color:var(--gold-ink)}
+.price ul{list-style:none;display:grid;gap:.55rem;margin:1.2rem 0 1.6rem;font-size:.9rem}
+.price li{display:flex;gap:.6rem}
+.price li::before{content:"✓";color:var(--gold-ink);font-weight:700}
+.price .btn{width:100%;justify-content:center}
+
+.kit{display:grid;grid-template-columns:.9fr 1.1fr;gap:3.5rem;align-items:center;background:var(--sand);border-radius:28px;padding:3rem;position:relative;overflow:hidden}
+.kit .label{display:inline-block;font-weight:600;color:var(--teal);background:#fff;border-radius:999px;padding:.35rem .9rem;font-size:.8rem;margin-bottom:1rem}
+
+.about-quote{font-family:'Playfair Display',serif;font-style:italic;font-size:1.35rem;color:var(--teal);border-left:3px solid var(--gold);padding-left:1.2rem;margin:1.6rem 0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-top:2rem}
+.stats div{background:#fff;border-radius:14px;padding:1.1rem;text-align:center}
+.stats b{display:block;font-family:'Playfair Display',serif;font-size:1.9rem;color:var(--gold-ink)}
+.stats span{font-size:.8rem;color:var(--muted)}
+
+.banner{background:var(--teal-deep);color:#fff;text-align:center;padding:4rem 0;position:relative;overflow:hidden}
+.banner .script{font-size:clamp(2.2rem,4.5vw,3.2rem);color:var(--gold-light);display:block;line-height:1.15}
+.banner p{opacity:.85;margin:.8rem 0 1.8rem}
+.swirl{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+
+.contact-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:3rem;margin-top:2.6rem}
+.cinfo{display:grid;gap:1rem;align-content:start}
+.cinfo a,.cinfo div{display:flex;gap:1rem;align-items:center;background:#fff;border-radius:16px;padding:1.2rem 1.3rem;transition:transform .2s}
+.cinfo a:hover{transform:translateX(4px)}
+.cinfo svg{flex:none;width:44px;height:44px;padding:10px;border-radius:12px;background:var(--teal-soft);color:var(--teal)}
+.cinfo b{display:block;color:var(--teal)}
+.cinfo span{font-size:.88rem;color:var(--muted)}
+form{background:#fff;border-radius:var(--radius);padding:2rem;box-shadow:0 10px 30px -24px rgba(22,58,86,.6);display:grid;gap:1rem}
+label{font-size:.85rem;font-weight:500;color:var(--teal);display:grid;gap:.35rem}
+input,select,textarea{font:inherit;font-size:.95rem;padding:.8rem 1rem;border:1.5px solid #E4DCCD;border-radius:12px;background:var(--cream);color:var(--ink);transition:border .2s;width:100%;min-width:0}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
+textarea{min-height:120px;resize:vertical}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+form small{font-size:.78rem;color:var(--muted)}
+
+footer{background:var(--cream);border-top:1px solid rgba(191,145,80,.3);padding:3rem 0 2rem}
+.foot{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:2rem;align-items:start}
+.foot h4{font-family:'Playfair Display',serif;color:var(--teal);margin-bottom:.7rem}
+.foot ul{list-style:none;display:grid;gap:.4rem;font-size:.9rem;color:var(--muted)}
+.foot a:hover{color:var(--gold-ink)}
+.copy{margin-top:2.4rem;padding-top:1.2rem;border-top:1px solid rgba(36,83,122,.1);font-size:.8rem;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem}
+
+.wa-float{position:fixed;right:18px;bottom:18px;z-index:90;width:52px;height:52px;border-radius:50%;background:#25D366;border:3px solid #fff;display:grid;place-items:center;box-shadow:0 12px 26px -10px rgba(0,0,0,.45);transition:transform .2s}
+.wa-float:hover{transform:scale(1.08)}
+.wa-float svg{width:30px;height:30px;color:#fff}
+
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .8s ease,transform .8s ease}
+.reveal.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){
+  .reveal{opacity:1;transform:none;transition:none}
+  html{scroll-behavior:auto}
+  .btn:hover,.card:hover,.wa-float:hover,.card:hover .mark svg,.card:hover .mark.photo img{transform:none}
+}
+
+.linen{background-color:#F3EBDF;background-image:repeating-linear-gradient(0deg,rgba(36,83,122,.035) 0 1px,transparent 1px 4px),repeating-linear-gradient(90deg,rgba(191,145,80,.05) 0 1px,transparent 1px 4px)}
+.illu{border-radius:var(--radius);box-shadow:var(--shadow);aspect-ratio:4/3;display:grid;place-items:center;padding:2rem}
+.illu svg{width:min(100%,340px);height:auto}
+.kit .illu{aspect-ratio:1/1;box-shadow:none}
+.brandmark{height:60px;width:auto;display:block}
+.foot-logo{height:84px;margin-bottom:.4rem}
+.buy{list-style:none;counter-reset:b;display:grid;gap:1rem;width:100%;max-width:380px}
+.buy li{counter-increment:b;display:grid;grid-template-columns:44px 1fr;column-gap:.9rem;background:#fff;border-radius:14px;padding:.9rem 1rem;align-items:center}
+.buy li::before{content:counter(b);grid-row:span 2;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--teal);color:#fff;font-family:'Playfair Display',serif;font-size:1.2rem}
+.buy b{color:var(--teal)}
+.buy span{font-size:.85rem;color:var(--muted)}
+.mono{aspect-ratio:4/5;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:.4rem}
+.bigD{font-family:'Cormorant Garamond',Georgia,serif;font-weight:700;font-size:13rem;line-height:1;color:var(--teal);position:relative}
+.bigD::after{content:"";position:absolute;left:8%;bottom:12%;width:4px;height:78%;background:var(--gold);border-radius:4px;transform:rotate(29deg);transform-origin:bottom}
+.mono .script{font-size:2.2rem;color:var(--teal)}
+.contact-grid>*,.split>*,.hero-grid>*,.f-grid>*,.kit>*{min-width:0}
+
+.modeles{margin-top:4.2rem;padding-top:2.8rem;border-top:1px solid rgba(191,145,80,.28)}
+.modeles .lead{margin-bottom:1.6rem}
+.products{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem}
+.product{background:var(--cream);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column;border:1px solid rgba(36,83,122,.08)}
+.product .shot{background:#fff;display:grid;place-items:center;padding:1rem 1.2rem 0}
+.product .shot img{width:100%;height:200px;object-fit:contain}
+.product .body{padding:1.25rem 1.35rem 1.35rem;display:flex;flex-direction:column;flex:1}
+.product .kind{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold-ink);font-weight:600}
+.product h3{margin:.25rem 0 .55rem;font-size:1.35rem}
+.product p{color:var(--muted);font-size:.92rem}
+.specs{list-style:none;display:grid;gap:.4rem;margin:.9rem 0 1.1rem;font-size:.9rem;color:var(--ink)}
+.specs li{display:flex;gap:.55rem;align-items:flex-start}
+.specs li::before{content:"";flex:none;width:7px;height:7px;margin-top:.5rem;border-radius:50%;background:var(--gold)}
+.ship{margin:-.35rem 0 1.15rem;font-size:.9rem;font-weight:600;color:var(--gold-ink)}
+.buyline{margin-top:auto;display:grid;gap:.65rem;justify-items:start;padding-top:.4rem}
+.tarif{font-family:'Playfair Display',serif;font-size:1.85rem;color:var(--teal);line-height:1.1}
+.eco{font-size:.8rem;color:var(--muted);margin:0;max-width:28ch}
+.product .btn{align-self:auto}
+@media (min-width:981px){
+  .products .product:last-child .buyline{padding-right:3.6rem}
+}
+.gallery{display:grid;grid-template-columns:1.15fr .85fr;gap:1.2rem;margin-top:1.4rem}
+.gallery figure{margin:0;background:var(--cream);border-radius:var(--radius);overflow:hidden;border:1px solid rgba(36,83,122,.08)}
+.gallery img{width:100%;height:100%;aspect-ratio:4/3;object-fit:cover}
+.gallery figcaption{padding:.85rem 1rem 1rem;font-size:.85rem;color:var(--muted)}
+.note{margin-top:1rem;font-size:.82rem;color:var(--muted);max-width:70ch}
+.pg{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-top:1rem}
+.pi{background:#fff;border-radius:16px;overflow:hidden;border:1px solid rgba(36,83,122,.08);display:flex;flex-direction:column;min-width:0}
+.pi img{width:100%;aspect-ratio:1;object-fit:contain;background:#fff}
+.pi .t{padding:.85rem .95rem 1rem;display:flex;flex-direction:column;gap:.35rem;flex:1}
+.pi b{color:var(--teal);font-size:.92rem;line-height:1.35;font-weight:600}
+.pi .pr{font-family:'Playfair Display',serif;font-size:1.35rem;color:var(--teal);margin-top:auto}
+.pi .more{margin-top:.2rem;font-weight:600;font-size:.84rem;color:var(--gold-ink)}
+.pi .soon{margin-top:.2rem;font-size:.82rem;font-weight:600;color:var(--muted)}
+.pg.cols3{grid-template-columns:repeat(3,1fr)}
+.about{max-width:720px}
+.foot .script{font-size:1.65rem;color:var(--gold-ink);line-height:1;margin-top:.2rem}
+.pi .out{align-self:flex-start;font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#fff;background:var(--hibiscus);border-radius:999px;padding:.15rem .5rem}
+.shop-block{margin-top:2.6rem}
+.shop-block h3{font-size:1.45rem;margin-bottom:.2rem}
+.shop-block .cat{color:var(--muted);font-size:.95rem;max-width:68ch;margin:.15rem 0 .2rem}
+.dept-head{max-width:40rem}
+.dept-head h2{margin:.25rem 0 .5rem}
+.cats{display:flex;flex-wrap:wrap;gap:.5rem;margin:1.35rem 0 1.7rem}
+.cats a{display:inline-flex;align-items:center;border:1px solid rgba(36,83,122,.16);background:#fff;color:var(--teal);border-radius:999px;padding:.48rem .95rem;font-size:.82rem;font-weight:600}
+.alt .cats a,.alt .pi{background:var(--cream)}
+.cats a:hover{border-color:var(--gold);color:var(--gold-ink)}
+.shelf{scroll-margin-top:100px}
+@media (max-width:1180px){
+  .menu{gap:1rem;font-size:.84rem}
+}
+.kit-photo{width:100%;max-width:380px;height:auto;border-radius:20px;object-fit:contain;background:#fff;justify-self:center}
+
+@media (max-width:980px){
+  .split,.f-grid,.kit,.contact-grid,.products,.gallery,.hero-grid{grid-template-columns:1fr}
+  .hero-photo{justify-self:center;width:min(100%,420px);margin-top:.6rem}
+  .pg,.pg.cols3{grid-template-columns:repeat(2,1fr)}
+  .cards{grid-template-columns:1fr 1fr}
+  .cards .card,.cards .card:nth-child(4),.cards .card:nth-child(5){grid-column:auto}
+  .band-grid{grid-template-columns:1fr 1fr}
+  .band-item:nth-child(2){border-right:0}
+  .price{position:static}
+  .split .frame{order:-1}
+  .foot{grid-template-columns:1fr 1fr}
+  .kit{padding:2rem}
+}
+@media (max-width:1040px){
+  .burger{display:block}
+  .menu{position:fixed;inset:78px 0 auto 0;background:var(--cream);flex-direction:column;align-items:stretch;gap:0;padding:.5rem 20px 1.5rem;border-bottom:1px solid rgba(191,145,80,.3);transform:translateY(-110%);transition:transform .35s ease,visibility .35s;z-index:40;visibility:hidden}
+  .menu.open{transform:none;visibility:visible}
+  .menu a:not(.btn){padding:.9rem 0;border-bottom:1px solid rgba(36,83,122,.08)}
+  .menu a:not(.btn)::after{display:none}
+  .menu .btn{margin-top:1rem;justify-content:center}
+}
+@media (max-width:760px){
+  .nav .logo .brandmark{height:46px}
+  section{padding:4rem 0}
+  .hero{padding:2.5rem 0 3.5rem}
+  .cards,.steps,.duo,.row2,.stats{grid-template-columns:1fr}
+  .pg,.pg.cols3{grid-template-columns:1fr 1fr}
+  .band-grid{grid-template-columns:1fr}
+  .band-item{border-right:0;border-bottom:1px solid rgba(226,196,143,.2)}
+  .foot{grid-template-columns:1fr}
+  .frame img{aspect-ratio:1}
+  .brandmark{height:50px}
+  .bigD{font-size:9rem}
+  .product .shot img{height:220px}
+}
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "LocalBusiness",
+      "@id": "https://danelyz.com/#atelier",
+      "name": "Danélyz",
+      "slogan": "Cousez, brodez, créez...",
+      "description": "Machines à coudre, surjeteuse, broderie personnalisée, accessoires, patronage et formation en ligne. La Trinité, Martinique.",
+      "url": "https://danelyz.com/",
+      "email": "contact@danelyz.com",
+      "telephone": "+596696240496",
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": "La Trinité",
+        "addressRegion": "Martinique",
+        "addressCountry": "FR"
+      },
+      "areaServed": ["Martinique", "Guadeloupe", "Antilles"],
+      "founder": { "@type": "Person", "name": "Danielle Gelie" }
+    },
+    {
+      "@type": "Course",
+      "name": "Bien démarrer avec sa machine à coudre",
+      "description": "Six séances de 1 h 30 en visio, en petit groupe, pour maîtriser sa machine en trois semaines.",
+      "provider": { "@id": "https://danelyz.com/#atelier" },
+      "inLanguage": "fr",
+      "offers": [
+        {
+          "@type": "Offer",
+          "name": "Tarif public",
+          "price": "197.00",
+          "priceCurrency": "EUR"
+        },
+        {
+          "@type": "Offer",
+          "name": "Tarif clients Danélyz",
+          "price": "147.00",
+          "priceCurrency": "EUR"
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#accueil">Aller au contenu</a>
+
+<header>
+  <div class="wrap nav">
+    <a href="#accueil" class="logo" aria-label="Danélyz, accueil">
+      <svg class="brandmark" viewBox="0 0 380 118" role="img" aria-label="Danélyz, broderie, machines à coudre, formation, conseil"><path d="M8 92 C 60 112, 150 78, 250 90 S 330 96, 342 84 C 352 74, 338 64, 330 74" fill="none" stroke="#BF9150" stroke-width="2.2" stroke-linecap="round"/><text x="22" y="76" font-family="Cormorant Garamond, Georgia, serif" font-weight="700" font-size="84" fill="#24537A">D</text><text x="84" y="76" font-family="Cormorant Garamond, Georgia, serif" font-weight="700" font-size="64" fill="#24537A">anélyz</text><line x1="26" y1="100" x2="74" y2="12" stroke="#BF9150" stroke-width="3" stroke-linecap="round"/><ellipse cx="70" cy="19" rx="2.2" ry="5" transform="rotate(29 70 19)" fill="none" stroke="#BF9150" stroke-width="1.4"/><text x="190" y="113" text-anchor="middle" font-family="Poppins, sans-serif" font-size="10.5" letter-spacing="1.6" fill="#24537A">BRODERIE · MACHINES À COUDRE · FORMATION · CONSEIL</text></svg>
+    </a>
+    <button class="burger" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
+    <nav class="menu" id="menu">
+      <a href="#couture">Couture</a>
+      <a href="#broderie">Broderie</a>
+      <a href="#patronage">Patronage</a>
+      <a href="#formation">Formation</a>
+      <a href="#maison">Maison</a>
+      <a href="#apropos">À propos</a>
+      <a class="btn btn-teal" href="#contact">Contact</a>
+    </nav>
+  </div>
+</header>
+
+<main id="accueil">
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div class="reveal">
+      <span class="kicker">L'équipement des passionnées</span>
+      <h1>Votre passion, notre expertise. <span class="script">Vos créations.</span></h1>
+      <p class="lead">Machines à coudre, broderie, patronage et formation, à La Trinité. Vous choisissez, on vous répond sur WhatsApp.</p>
+      <div class="hero-ctas">
+        <a class="btn btn-gold" href="#univers">Voir les rayons</a>
+        <a class="btn btn-ghost" data-wa="Bonjour Danélyz, j'aimerais un conseil." href="#contact">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-3.3-.8-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6c-.1.2-.3.3-.1.6.1.2.6 1.1 1.4 1.8 1 .9 1.8 1.1 2.1 1.3.2.1.4.1.5-.1l.7-.9c.2-.2.4-.2.6-.1l1.9.9c.2.1.4.2.5.3 0 .2 0 .8-.2 1.5Z"/></svg>
+          Écrire sur WhatsApp</a>
+      </div>
+    </div>
+    <figure class="hero-photo reveal">
+      <img src="images/atelier-formation.jpg" width="800" height="800" alt="Dans l'atelier Danélyz : un mannequin rouge porte un sac à feuilles, devant les machines à coudre.">
+    </figure>
+  </div>
+</section>
+
+<div class="band">
+  <div class="wrap band-grid">
+    <div class="band-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h16M6 14V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v6M8 18h8M12 10v.01"/></svg><div><b>Le bon modèle</b><span>Un conseil avant l'achat</span></div></div>
+    <div class="band-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/></svg><div><b>Livraison offerte</b><span>Dès 70 €, aux Antilles</span></div></div>
+    <div class="band-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg><div><b>La Trinité</b><span>Martinique</span></div></div>
+    <div class="band-item"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-3.3-.8-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6c-.1.2-.3.3-.1.6.1.2.6 1.1 1.4 1.8 1 .9 1.8 1.1 2.1 1.3.2.1.4.1.5-.1l.7-.9c.2-.2.4-.2.6-.1l1.9.9c.2.1.4.2.5.3 0 .2 0 .8-.2 1.5Z"/></svg><div><b>Une réponse directe</b><span>Sur WhatsApp</span></div></div>
+  </div>
+</div>
+
+<section id="univers">
+  <div class="wrap">
+    <div class="center reveal">
+      <span class="kicker">Les rayons</span>
+      <h2>Choisissez votre rayon</h2>
+      <p class="lead">La couture, la broderie, le patronage, la formation, puis la maison.</p>
+    </div>
+    <div class="cards">
+      <article class="card reveal"><div class="mark photo"><img src="images/viking-emerald-118.jpg" alt="Machine à coudre Husqvarna Viking Emerald 118, blanche, avec sélecteur de points turquoise." width="938" height="707" loading="lazy"></div><div class="body"><span class="idx">01</span><h3>Couture</h3><p>Machines, surjeteuse, coupe, épingles, mercerie, mannequins.</p><a class="more" href="#couture">Voir le rayon</a></div></article>
+      <article class="card reveal"><div class="mark photo"><img src="images/broderie-cerceau.webp" alt="Cerceau à broder, fils de couleur et petits ciseaux posés sur du lin." width="1000" height="1000" loading="lazy"></div><div class="body"><span class="idx">02</span><h3>Broderie</h3><p>Le service à façon, puis fils, aiguilles, ciseaux et stabilisateurs.</p><a class="more" href="#broderie">Voir le rayon</a></div></article>
+      <article class="card reveal"><div class="mark photo"><img src="images/boutique/kit-produit.jpg" alt="Kit Coupe d'Or : livret de 280 patrons, mètre, CD et planches." width="512" height="330" loading="lazy"></div><div class="body"><span class="idx">03</span><h3>Patronage</h3><p>Le Kit Coupe d'Or, pour tracer ses modèles sans cours longs.</p><a class="more" href="#patronage">Voir le rayon</a></div></article>
+      <article class="card reveal"><div class="mark photo"><img src="images/atelier-formation.jpg" alt="Mannequin rouge et sac à feuilles, dans l'atelier, devant les machines à coudre." width="800" height="800" loading="lazy"></div><div class="body"><span class="idx">04</span><h3>Formation</h3><p>Six séances pour maîtriser sa machine en trois semaines.</p><a class="more" href="#formation">Voir le rayon</a></div></article>
+      <article class="card reveal"><div class="mark photo"><img src="images/Presse_a_repasser_vapeur_Domena_SP8000.webp" alt="Presse à repasser vapeur Domena SP8000." width="533" height="533" loading="lazy"></div><div class="body"><span class="idx">05</span><h3>Maison</h3><p>Presse à repasser, turbine à glaces, extracteur de jus.</p><a class="more" href="#maison">Voir le rayon</a></div></article>
+    </div>
+  </div>
+</section>
+
+<section class="alt dept" id="couture">
+  <div class="wrap">
+    <header class="dept-head reveal">
+      <span class="kicker">01 — Couture</span>
+      <h2>Machines, surjeteuse, puis le petit matériel</h2>
+      <p class="lead">La machine à coudre assemble. La surjeteuse finit les bords et le jersey. Chaque outil est ensuite rangé selon le geste.</p>
+    </header>
+    <nav class="cats" aria-label="Catégories du rayon couture">
+      <a href="#machines">Machines</a>
+      <a href="#coupe">Coupe</a>
+      <a href="#epingles">Épingles</a>
+      <a href="#mercerie">Mercerie</a>
+      <a href="#mannequins">Mannequins</a>
+    </nav>
+    <p class="ship">Livraison offerte dès 70&nbsp;€.</p>
+    <div class="products shelf" id="machines">
+        <article class="product reveal">
+          <div class="shot">
+            <img src="images/viking-emerald-118.jpg" width="938" height="707" alt="Machine à coudre Husqvarna Viking Emerald 118, blanche, avec sélecteur de points turquoise." loading="lazy">
+          </div>
+          <div class="body">
+            <span class="kind">Machine à coudre</span>
+            <h3>Husqvarna Viking Emerald 118</h3>
+            <p>Une mécanique claire pour apprendre, retoucher et mener un projet jusqu'au bout. Les réglages se lisent sur la machine, sans menu à déchiffrer.</p>
+            <ul class="specs">
+              <li>18 points, utilitaires, décoratifs et extensibles</li>
+              <li>Boutonnière en une étape</li>
+              <li>Enfile-aiguille intégré</li>
+              <li>Tableau de référence : pied, longueur, largeur, tension</li>
+              <li>Couvercle rigide pour le rangement</li>
+            </ul>
+            <div class="buyline">
+              <p class="tarif">Tarif sur demande</p>
+              <p class="eco">Confirmé avec la prise en main.</p>
+              <a class="btn btn-teal" data-wa="Bonjour, la Husqvarna Viking Emerald 118 m'intéresse. Pouvez-vous me dire si elle convient à mon projet, et à quel tarif ?" href="#contact">Demander le tarif</a>
+            </div>
+          </div>
+        </article>
+        <article class="product reveal">
+          <div class="shot">
+            <img src="images/boutique/elna-exp-530.png" width="800" height="800" alt="Machine à coudre Elna eXperience 530, blanche, écran digital." loading="lazy">
+          </div>
+          <div class="body">
+            <span class="kind">Machine à coudre</span>
+            <h3>Elna eXperience 530</h3>
+            <p>La machine électronique, pour coudre au quotidien.</p>
+            <ul class="specs">
+              <li>Écran et réglages directs</li>
+              <li>Pour coudre au quotidien</li>
+            </ul>
+            <div class="buyline">
+              <p class="tarif">895&nbsp;€</p>
+              <a class="btn btn-teal" data-wa="Bonjour, la machine Elna eXperience 530 à 895 € m'intéresse. Est-elle disponible ?" href="#contact">Commander</a>
+            </div>
+          </div>
+        </article>
+        <article class="product reveal">
+          <div class="shot">
+            <img src="images/pfaff-admire-1000.jpg" width="731" height="636" alt="Surjeteuse Pfaff Admire 1000, blanche et bleu nuit, vue de trois quarts." loading="lazy">
+          </div>
+          <div class="body">
+            <span class="kind">Surjeteuse</span>
+            <h3>Pfaff Admire 1000</h3>
+            <p>Elle ne remplace pas la machine à coudre. Elle finit un bord pour qu'il ne s'effiloche plus, et elle assemble le jersey sans que la couture casse.</p>
+            <ul class="specs">
+              <li>2, 3 ou 4 fils, pour 16 points</li>
+              <li>Enfilage du boucleur à accès complet</li>
+              <li>Pied avec guide de couture intégré</li>
+              <li>Entraînement différentiel, pour les tissus souples</li>
+              <li>Verrouillage de sécurité</li>
+            </ul>
+            <div class="buyline">
+              <p class="tarif">495&nbsp;€</p>
+              <a class="btn btn-teal" data-wa="Bonjour, la surjeteuse Pfaff Admire 1000 à 495 € m'intéresse. Est-elle disponible ?" href="#contact">Commander</a>
+            </div>
+          </div>
+        </article>
+      </div>
+      <div class="shop-block shelf" id="coupe">
+        <h3>Coupe</h3>
+        <p class="cat">Ciseaux et couteaux rotatifs, pour le tissu et non pour le papier.</p>
+        <div class="pg">
+          <article class="pi"><img src="images/couteaurotatifgris.webp" alt="Couteau rotatif gris 45 mm Bohin" loading="lazy"><div class="t"><b>Couteau rotatif gris, 45&nbsp;mm</b><span class="pr">32&nbsp;€</span><a class="more" data-wa="Bonjour, je souhaite le couteau rotatif gris 45 mm à 32 €." href="#contact">Commander</a></div></article>
+          <article class="pi"><img src="images/ciseauxcranteurs.webp" alt="Ciseaux cranteurs à poignées rouges" loading="lazy"><div class="t"><b>Ciseaux cranteurs, gauchers</b><span class="pr">32&nbsp;€</span><a class="more" data-wa="Bonjour, je souhaite les ciseaux cranteurs gauchers à 32 €." href="#contact">Commander</a></div></article>
+          <article class="pi"><img src="images/couteaurotatif_20ffe22b-2855-4260-b3ca-0cd978519831.webp" alt="Couteau rotatif jaune Prym 45 mm" loading="lazy"><div class="t"><b>Couteau rotatif jaune, 45&nbsp;mm</b><span class="pr">24,90&nbsp;€</span><a class="more" data-wa="Bonjour, je souhaite le couteau rotatif jaune 45 mm à 24,90 €." href="#contact">Commander</a></div></article>
+          <article class="pi"><img src="images/ciseauxcoupe18cm.webp" alt="Ciseaux de coupe 18 cm" loading="lazy"><div class="t"><b>Ciseaux de coupe 18&nbsp;cm</b><span class="pr">15,90&nbsp;€</span><a class="more" data-wa="Bonjour, je souhaite les ciseaux de coupe 18 cm à 15,90 €." href="#contact">Commander</a></div></article>
+        </div>
+      </div>
+      <div class="shop-block shelf" id="epingles">
+        <h3>Épingles</h3>
+        <p class="cat">Pour maintenir le tissu avant de piquer. Les boîtes aimantées se posent à côté de la machine.</p>
+        <div class="pg">
+          <article class="pi"><img src="images/boite_a_epingles_aimantee_rose_20e5de3e-4ba9-46d7-ba1d-5ed902e92567.webp" alt="Boîte à épingles aimantée rose" loading="lazy"><div class="t"><b>Boîte à épingles aimantée, rose</b><span class="pr">14,90&nbsp;€</span><a class="more" data-wa="Bonjour, je souhaite la boîte à épingles aimantée rose à 14,90 €." href="#contact">Commander</a></div></article>
+          <article class="pi"><img src="images/boiteaepinglesaimanteebleue.webp" alt="Boîte à épingles aimantée bleue" loading="lazy"><div class="t"><b>Boîte à épingles aimantée</b><span class="pr">14,90&nbsp;€</span><a class="more" data-wa="Bonjour, je souhaite la boîte à épingles aimantée à 14,90 €." href="#contact">Commander</a></div></article>
+          <article class="pi"><img src="images/epingleslaiton.webp" alt="Boîte d'épingles en laiton" loading="lazy"><div class="t"><b>Épingles laiton n°105</b><span class="pr">8&nbsp;€</span><a class="more" data-wa="Bonjour, je souhaite les épingles laiton n°105 à 8 €." href="#contact">Commander</a></div></article>
+          <article class="pi"><img src="images/epinglestetedeverre.webp" alt="Épingles à tête de verre" loading="lazy"><div class="t"><b>Épingles tête de verre</b><span class="pr">6,90&nbsp;€</span><a class="more" data-wa="Bonjour, je souhaite les épingles tête de verre à 6,90 €." href="#contact">Commander</a></div></article>
+          <article class="pi"><img src="images/epinglesaciertrempe.webp" alt="Épingles en acier trempé" loading="lazy"><div class="t"><b>Épingles acier trempé n°6</b><span class="pr">5,70&nbsp;€</span><a class="more" data-wa="Bonjour, je souhaite les épingles acier trempé n°6 à 5,70 €." href="#contact">Commander</a></div></article>
+        </div>
+      </div>
+      <div class="shop-block shelf" id="mercerie">
+        <h3>Mercerie</h3>
+        <p class="cat">Le nécessaire autour de la machine : trousse, canettes, aiguilles à coudre, cordon, papier pour décalquer un patron.</p>
+        <div class="pg">
+          <article class="pi"><img src="images/1.webp" alt="Trousse de couture Singer ouverte" loading="lazy"><div class="t"><b>Trousse de couture Singer</b><span class="pr">38,90&nbsp;€</span><a class="more" data-wa="Bonjour, je souhaite la trousse de couture Singer à 38,90 €." href="#contact">Commander</a></div></article>
+          <article class="pi"><img src="images/bobineur_pour_canettes_PFAFF.webp" alt="Bobineur de canettes Pfaff" loading="lazy"><div class="t"><b>Bobineur pour canettes Pfaff</b><span class="pr">35,70&nbsp;€</span><a class="more" data-wa="Bonjour, je souhaite le bobineur pour canettes Pfaff à 35,70 €." href="#contact">Commander</a></div></article>
+          <article class="pi"><img src="images/28.webp" alt="Papier carbone Burda pour patrons" loading="lazy"><div class="t"><b>Papier carbone Burda</b><span class="pr">14,90&nbsp;€</span><a class="more" data-wa="Bonjour, je souhaite le papier carbone Burda à 14,90 €." href="#contact">Commander</a></div></article>
+          <article class="pi"><img src="images/aiguilles_a_coudre_longues_n_9.webp" alt="Aiguilles à coudre longues n°9" loading="lazy"><div class="t"><b>Aiguilles à coudre longues n°9</b><span class="pr">4,05&nbsp;€</span><a class="more" data-wa="Bonjour, je souhaite les aiguilles à coudre longues n°9 à 4,05 €." href="#contact">Commander</a></div></article>
+          <article class="pi"><img src="images/corde-elastique-25-mm-gris_a3747794-9a7e-47e2-9c4b-7c0efe793e13.webp" alt="Cordon élastique gris 2,5 mm" loading="lazy"><div class="t"><b>Cordon élastique 2,5&nbsp;mm, gris</b><span class="pr">2,50&nbsp;€</span><a class="more" data-wa="Bonjour, je souhaite le cordon élastique gris 2,5 mm à 2,50 €." href="#contact">Commander</a></div></article>
+        </div>
+      </div>
+      <div class="shop-block shelf" id="mannequins">
+        <h3>Mannequins</h3>
+        <p class="cat">Pour essayage et retouches. Les deux tailles sont en rupture.</p>
+        <div class="pg">
+          <article class="pi"><img src="images/Mannequin_couture_M_1.webp" alt="Mannequin de couture réglable, taille S" loading="lazy"><div class="t"><span class="out">Épuisé</span><b>Mannequin taille S</b><span class="pr">250&nbsp;€</span><span class="soon">Indisponible</span></div></article>
+          <article class="pi"><img src="images/Mannequin_couture_M_1.webp" alt="Mannequin de couture réglable, taille M" loading="lazy"><div class="t"><span class="out">Épuisé</span><b>Mannequin taille M</b><span class="pr">250&nbsp;€</span><span class="soon">Indisponible</span></div></article>
+        </div>
+      </div>
+
+  </div>
+</section>
+
+<section class="dept" id="broderie">
+  <div class="wrap">
+    <header class="dept-head reveal">
+      <span class="kicker">02 — Broderie</span>
+      <h2>Le service, puis les fournitures</h2>
+      <p class="lead">On brode pour vous un prénom, un motif ou un logo. Plus bas, le matériel pour broder vous-même, classé par famille.</p>
+    </header>
+    <nav class="cats" aria-label="Catégories du rayon broderie">
+      <a href="#facon">À façon</a>
+      <a href="#fils">Fils</a>
+      <a href="#aiguilles">Aiguilles</a>
+      <a href="#ciseaux">Ciseaux</a>
+      <a href="#stabilisateurs">Stabilisateurs</a>
+      <a href="#motifs">Motifs</a>
+    </nav>
+    <div class="split shelf" id="facon">
+    <div class="frame reveal"><img src="images/broderie-cerceau.webp" width="800" height="800" alt="Cerceau à broder, fils de couleur et petits ciseaux posés sur du lin."></div>
+    <div class="reveal">
+      <h3>Broderie à façon</h3>
+      <p class="lead">Une idée, un prénom, un logo : le motif est préparé avant les points, à l'unité comme en série.</p>
+      <div class="duo">
+        <div><h3>Pour les particuliers</h3><ul><li>Prénoms et marquages</li><li>Draps de bain et serviettes à motif</li><li>Cadeaux de naissance et de fêtes</li></ul></div>
+        <div><h3>Pour les professionnels</h3><ul><li>Logos sur tenues de travail</li><li>Associations, commerces, entreprises</li><li>Prix dégressifs selon la quantité</li></ul></div>
+      </div>
+      <a class="btn btn-gold" data-wa="Bonjour, j'aimerais un devis pour une broderie. Voici mon projet :" href="#contact">Demander un devis</a>
+    </div>
+  </div>
+  </div>
+
+  <div class="wrap" id="fournitures">
+    <div class="shop-block shelf" id="fils">
+      <h3>Fils</h3>
+      <p class="cat">Bobines à broder, fil de canette et coffrets pour démarrer une palette.</p>
+      <div class="pg">
+        <article class="pi"><img src="images/boutique/coffret-fil-18.png" alt="Coffret de 18 bobines de fil à broder" loading="lazy"><div class="t"><b>Coffret de fils, 18 bobines</b><span class="pr">52&nbsp;€</span><a class="more" data-wa="Bonjour, je souhaite le coffret de 18 bobines de fil à broder à 52 €." href="#contact">Commander</a></div></article>
+        <article class="pi"><img src="images/boutique/bobbinfil.png" alt="Fil de canette Bobbinfil" loading="lazy"><div class="t"><b>Fil de canette Bobbinfil, 10&nbsp;000&nbsp;m</b><span class="pr">25,90&nbsp;€</span><a class="more" data-wa="Bonjour, je souhaite le fil de canette Bobbinfil 10000 m à 25,90 €." href="#contact">Commander</a></div></article>
+        <article class="pi"><img src="images/boutique/coffret-fil-8.png" alt="Coffret de 8 bobines de fil à broder" loading="lazy"><div class="t"><b>Coffret de fils, 8 bobines</b><span class="pr">18&nbsp;€</span><a class="more" data-wa="Bonjour, je souhaite le coffret de 8 bobines de fil à broder à 18 €." href="#contact">Commander</a></div></article>
+        <article class="pi"><img src="images/boutique/fil-broder-5000.png" alt="Fil à broder 5000 mètres" loading="lazy"><div class="t"><b>Fil à broder, 5&nbsp;000&nbsp;m</b><span class="pr">12&nbsp;€</span><a class="more" data-wa="Bonjour, je souhaite le fil à broder 5000 m à 12 €." href="#contact">Commander</a></div></article>
+        <article class="pi"><img src="images/boutique/fil-broder-1000.png" alt="Fil à broder 1000 mètres" loading="lazy"><div class="t"><b>Fil à broder, 1&nbsp;000&nbsp;m</b><span class="pr">8&nbsp;€</span><a class="more" data-wa="Bonjour, je souhaite le fil à broder 1000 m à 8 €." href="#contact">Commander</a></div></article>
+        <article class="pi"><img src="images/boutique/isacor-1000.png" alt="Fil Isacor 1000 mètres" loading="lazy"><div class="t"><b>Fil Isacor, 1&nbsp;000&nbsp;m</b><span class="pr">5,40&nbsp;€</span><a class="more" data-wa="Bonjour, je souhaite le fil Isacor 1000 m à 5,40 €." href="#contact">Commander</a></div></article>
+      </div>
+    </div>
+    <div class="shop-block shelf" id="aiguilles">
+      <h3>Aiguilles</h3>
+      <p class="cat">Aiguilles de machine pour la broderie. Le numéro se choisit selon le tissu.</p>
+      <div class="pg">
+        <article class="pi"><img src="images/boutique/aiguilles-70.png" alt="Aiguilles machine n°70" loading="lazy"><div class="t"><b>5 aiguilles machine n°70</b><span class="pr">6&nbsp;€</span><a class="more" data-wa="Bonjour, je souhaite le lot de 5 aiguilles n°70 à 6 €." href="#contact">Commander</a></div></article>
+        <article class="pi"><img src="images/Lot_10_aiguilles_n_80.webp" alt="Aiguilles Schmetz n°80" loading="lazy"><div class="t"><b>5 aiguilles machine n°80</b><span class="pr">6&nbsp;€</span><a class="more" data-wa="Bonjour, je souhaite le lot de 5 aiguilles n°80 à 6 €." href="#contact">Commander</a></div></article>
+        <article class="pi"><img src="images/AIGUILLESABRODERMADEIRAN_75_5.webp" alt="Aiguilles à broder Madeira n°75" loading="lazy"><div class="t"><b>5 aiguilles Madeira n°75</b><span class="pr">5,70&nbsp;€</span><a class="more" data-wa="Bonjour, je souhaite les aiguilles Madeira n°75 à 5,70 €." href="#contact">Commander</a></div></article>
+      </div>
+    </div>
+    <div class="shop-block shelf" id="ciseaux">
+      <h3>Ciseaux</h3>
+      <p class="cat">Petits, incurvés ou à appliqué : ils coupent le fil, pas le tissu d'un vêtement.</p>
+      <div class="pg">
+        <article class="pi"><img src="images/boutique/ciseaux-applique.png" alt="Ciseaux à broder appliqué" loading="lazy"><div class="t"><b>Ciseaux à broder appliqué</b><span class="pr">28&nbsp;€</span><a class="more" data-wa="Bonjour, je souhaite les ciseaux à broder appliqué à 28 €." href="#contact">Commander</a></div></article>
+        <article class="pi"><img src="images/boutique/ciseaux-incurves.png" alt="Ciseaux de broderie incurvés" loading="lazy"><div class="t"><b>Ciseaux de broderie incurvés</b><span class="pr">15,60&nbsp;€</span><a class="more" data-wa="Bonjour, je souhaite les ciseaux de broderie incurvés à 15,60 €." href="#contact">Commander</a></div></article>
+        <article class="pi"><img src="images/boutique/ciseaux-broderie.png" alt="Petits ciseaux de broderie" loading="lazy"><div class="t"><b>Ciseaux de broderie, petit format</b><span class="pr">12&nbsp;€</span><a class="more" data-wa="Bonjour, je souhaite les petits ciseaux de broderie à 12 €." href="#contact">Commander</a></div></article>
+      </div>
+    </div>
+    <div class="shop-block shelf" id="stabilisateurs">
+      <h3>Stabilisateurs</h3>
+      <p class="cat">Ils tiennent le tissu pendant les points, puis partent au lavage ou se déchirent.</p>
+      <div class="pg">
+        <article class="pi"><img src="images/boutique/non-tisse.png" alt="Non-tissé pour la broderie" loading="lazy"><div class="t"><b>Non-tissé</b><span class="pr">18&nbsp;€</span><a class="more" data-wa="Bonjour, je souhaite le non-tissé à 18 €." href="#contact">Commander</a></div></article>
+        <article class="pi"><img src="images/boutique/avalon-fin.png" alt="Stabilisateur Avalon Fin" loading="lazy"><div class="t"><b>Stabilisateur Avalon Fin</b><span class="pr">18&nbsp;€</span><a class="more" data-wa="Bonjour, je souhaite le stabilisateur Avalon Fin à 18 €." href="#contact">Commander</a></div></article>
+        <article class="pi"><img src="images/boutique/avalon-strong.jpg" alt="Stabilisateur Avalon Strong" loading="lazy"><div class="t"><b>Stabilisateur Avalon Strong</b><span class="pr">18&nbsp;€</span><a class="more" data-wa="Bonjour, je souhaite le stabilisateur Avalon Strong à 18 €." href="#contact">Commander</a></div></article>
+      </div>
+    </div>
+    <div class="shop-block shelf" id="motifs">
+      <h3>Motifs</h3>
+      <div class="pg">
+        <article class="pi"><img src="images/boutique/motifs-broder.png" alt="Planche de motifs à broder" loading="lazy"><div class="t"><b>12 motifs à broder, 20&nbsp;cm</b><span class="pr">8&nbsp;€</span><a class="more" data-wa="Bonjour, je souhaite les 12 motifs à broder à 8 €." href="#contact">Commander</a></div></article>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+
+
+
+<section class="alt" id="patronage">
+  <span id="kit"></span>
+  <div class="wrap">
+    <div class="kit reveal">
+      <img class="kit-photo" src="images/boutique/kit-produit.jpg" width="900" height="700" alt="Kit Coupe d'Or : livret de 280 patrons, mètre, CD et planches.">
+      <div>
+        <span class="kicker">03 — Patronage</span>
+        <h2>Le Kit Coupe d'Or</h2>
+        <p class="lead">Une méthode rapide de patronage pour créer ses propres modèles, sans passer par des cours longs et fastidieux.</p>
+        <p class="tarif">190&nbsp;€</p>
+        <ul class="checks">
+          <li>Une méthode simple, pensée pour aller vite</li>
+          <li>Des conseils pour bien démarrer</li>
+          <li>Paiement en plusieurs fois possible</li>
+        </ul>
+        <a class="btn btn-teal" data-wa="Bonjour, le Kit Coupe d'Or m'intéresse." href="#contact">Je veux le kit</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="formation" id="formation">
+  <div class="wrap">
+    <div class="reveal">
+      <span class="kicker">04 — Formation</span>
+      <h2>Bien démarrer avec sa machine à coudre</h2>
+      <p class="lead">Six séances en direct, en petit groupe, pour maîtriser sa machine en trois semaines. Chaque participant filme sa machine : les corrections se font en direct, sur son propre matériel.</p>
+    </div>
+    <div class="f-grid">
+      <div class="steps">
+        <div class="step reveal"><span class="n">01</span><b>Connaître et préparer sa machine</b><p>Les éléments, la sécurité, la canette, l'enfilage, le choix de l'aiguille et du fil.</p></div>
+        <div class="step reveal"><span class="n">02</span><b>Les premiers gestes</b><p>Coudre droit, tourner un angle, garder une marge régulière, finir une couture.</p></div>
+        <div class="step reveal"><span class="n">03</span><b>Les points et les réglages</b><p>Point droit, zigzag, boutonnière, tension du fil et pannes fréquentes.</p></div>
+        <div class="step reveal"><span class="n">04</span><b>Les ourlets</b><p>Pantalon, jean, tee-shirt : ourlet simple, double, invisible, sur jersey.</p></div>
+        <div class="step reveal"><span class="n">05</span><b>Les retouches courantes</b><p>Réparer une couture, raccourcir, reprendre une taille, remplacer un élastique.</p></div>
+        <div class="step reveal"><span class="n">06</span><b>Entretien et premier projet</b><p>Entretenir sa machine et coudre un tote bag ou une housse de coussin.</p></div>
+      </div>
+      <aside class="price reveal">
+        <span class="tag">6 places par groupe</span>
+        <h3>Formation complète</h3>
+        <div class="amount">197&nbsp;€ <small>TTC</small></div>
+        <p class="alt-price"><b>147&nbsp;€</b> pour les clients Danélyz</p>
+        <ul>
+          <li>6 séances de 1&nbsp;h&nbsp;30 en visio, sur 3 semaines</li>
+          <li>Une fiche PDF par séance</li>
+          <li>Les replays pendant 30 jours</li>
+          <li>Un groupe WhatsApp pour les questions</li>
+        </ul>
+        <a class="btn btn-gold" data-wa="Bonjour, je souhaite réserver ma place à la formation « Bien démarrer avec sa machine à coudre »." href="#contact">Réserver ma place</a>
+      </aside>
+    </div>
+  </div>
+</section>
+
+
+<section id="maison">
+  <div class="wrap">
+    <div class="center reveal">
+      <span class="kicker">05 — Maison</span>
+      <h2>Pour la maison</h2>
+      <p class="lead">La presse à repasser, la turbine à glaces et l'extracteur de jus. L'emballage cadeau s'ajoute à la commande, à 1&nbsp;€.</p>
+    </div>
+    <div class="pg cols3">
+        <article class="pi"><img src="images/Presse_a_repasser_vapeur_Domena_SP8000.webp" alt="Presse à repasser vapeur Domena SP8000" loading="lazy"><div class="t"><b>Presse à repasser Domena SP8000</b><span class="pr">995&nbsp;€</span><a class="more" data-wa="Bonjour, je souhaite la presse à repasser Domena SP8000 à 995 €." href="#contact">Commander</a></div></article>
+        <article class="pi"><img src="images/sorbetiere1.webp" alt="Turbine à glaces Domo" loading="lazy"><div class="t"><b>Turbine à glaces Domo</b><span class="pr">495&nbsp;€</span><a class="more" data-wa="Bonjour, je souhaite la turbine à glaces Domo à 495 €." href="#contact">Commander</a></div></article>
+        <article class="pi"><img src="images/extracteur_de_jus_DOMO_1.webp" alt="Extracteur de jus Domo" loading="lazy"><div class="t"><b>Extracteur de jus Domo</b><span class="pr">295&nbsp;€</span><a class="more" data-wa="Bonjour, je souhaite l'extracteur de jus Domo à 295 €." href="#contact">Commander</a></div></article>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="apropos">
+  <div class="wrap about">
+    <div class="reveal">
+      <span class="kicker">À propos</span>
+      <h2>Une experte au service des passionnés</h2>
+      <p class="lead">Derrière Danélyz, Danielle Gelie : seize ans de vente commerciale, puis plus de dix ans à son compte dans le matériel de couture et de broderie, à La Trinité, en Martinique.</p>
+      <p class="about-quote">L'équipement des passionnées.</p>
+      <p class="lead">Le conseil, la formation et la broderie à façon réunis au même endroit : c'est ce qui fait la différence de Danélyz. On part de votre tissu, de votre projet et de votre machine, pas d'un catalogue générique.</p>
+      <div class="stats">
+        <div><b>20+</b><span>ans dans la vente</span></div>
+        <div><b>10+</b><span>ans à son compte</span></div>
+        <div><b>5</b><span>rayons</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="banner">
+  <svg class="swirl" viewBox="0 0 1200 200" preserveAspectRatio="none" aria-hidden="true"><path d="M-20 150 C 200 40, 380 200, 600 110 S 980 30, 1220 120" fill="none" stroke="#E2C48F" stroke-width="2" stroke-dasharray="10 8" opacity=".45"/></svg>
+  <div class="wrap reveal">
+    <span class="script">Un projet en tête ?</span>
+    <p>On en parle sur WhatsApp, ou par le formulaire.</p>
+    <a class="btn btn-gold" href="#contact">Nous contacter</a>
+  </div>
+</div>
+
+<section id="contact">
+  <div class="wrap">
+    <div class="center reveal">
+      <span class="kicker">Contact</span>
+      <h2>Parlons de votre projet</h2>
+      <p class="lead">Un conseil pour choisir une machine, un devis de broderie, une place à la formation : la réponse arrive vite.</p>
+    </div>
+    <div class="contact-grid">
+      <div class="cinfo reveal">
+        <a href="#" data-wa="Bonjour Danélyz !"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-3.3-.8-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6c-.1.2-.3.3-.1.6.1.2.6 1.1 1.4 1.8 1 .9 1.8 1.1 2.1 1.3.2.1.4.1.5-.1l.7-.9c.2-.2.4-.2.6-.1l1.9.9c.2.1.4.2.5.3 0 .2 0 .8-.2 1.5Z"/></svg><span><b>WhatsApp</b><span>0696 24 04 96</span></span></a>
+        <a href="mailto:contact@danelyz.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span><b>E-mail</b><span>contact@danelyz.com</span></span></a>
+        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span><b>La Trinité, Martinique</b><span>Livraison en Martinique et dans les Antilles</span></span></div>
+      </div>
+      <form class="reveal" id="cform">
+        <div class="row2">
+          <label>Prénom et nom<input name="nom" required autocomplete="name" maxlength="80"></label>
+          <label>Téléphone<input name="tel" type="tel" inputmode="tel" autocomplete="tel" maxlength="20"></label>
+        </div>
+        <label>Votre demande
+          <select name="sujet" required>
+            <option value="" disabled selected>Choisir</option>
+            <option>Choisir une machine à coudre</option>
+            <option>Machine Elna eXperience 530</option>
+            <option>Surjeteuse Pfaff Admire 1000</option>
+            <option>Husqvarna Viking Emerald 118</option>
+            <option>Broderie pour un particulier</option>
+            <option>Broderie pour un professionnel</option>
+            <option>Formation en ligne</option>
+            <option>Kit Coupe d'Or</option>
+            <option>Accessoires de couture</option>
+            <option>Fournitures de broderie</option>
+            <option>Électroménager</option>
+            <option>Autre demande</option>
+          </select>
+        </label>
+        <label>Message<textarea name="msg" maxlength="800" placeholder="Votre projet en quelques mots : tissu, quantité, délai"></textarea></label>
+        <button class="btn btn-gold" type="submit">Envoyer sur WhatsApp</button>
+        <small>Le message s'ouvre dans WhatsApp, prêt à envoyer. Aucune donnée n'est enregistrée sur ce site.</small>
+      </form>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div>
+        <svg class="brandmark foot-logo" viewBox="0 0 380 118" role="img" aria-label="Danélyz"><path d="M8 92 C 60 112, 150 78, 250 90 S 330 96, 342 84 C 352 74, 338 64, 330 74" fill="none" stroke="#BF9150" stroke-width="2.2" stroke-linecap="round"/><text x="22" y="76" font-family="Cormorant Garamond, Georgia, serif" font-weight="700" font-size="84" fill="#24537A">D</text><text x="84" y="76" font-family="Cormorant Garamond, Georgia, serif" font-weight="700" font-size="64" fill="#24537A">anélyz</text><line x1="26" y1="100" x2="74" y2="12" stroke="#BF9150" stroke-width="3" stroke-linecap="round"/><ellipse cx="70" cy="19" rx="2.2" ry="5" transform="rotate(29 70 19)" fill="none" stroke="#BF9150" stroke-width="1.4"/><text x="190" y="113" text-anchor="middle" font-family="Poppins, sans-serif" font-size="10.5" letter-spacing="1.6" fill="#24537A">BRODERIE · MACHINES À COUDRE · FORMATION · CONSEIL</text></svg>
+        <p class="script">Cousez, brodez, créez...</p>
+      </div>
+      <div><h4>Nos rayons</h4><ul><li><a href="#couture">Couture</a></li><li><a href="#broderie">Broderie</a></li><li><a href="#patronage">Patronage</a></li><li><a href="#formation">Formation</a></li><li><a href="#maison">Maison</a></li></ul></div>
+      <div><h4>Contact</h4><ul><li>La Trinité, Martinique</li><li><a href="mailto:contact@danelyz.com">contact@danelyz.com</a></li><li><a href="#" data-wa="Bonjour Danélyz !">WhatsApp : 0696 24 04 96</a></li></ul></div>
+    </div>
+    <div class="copy"><span>© <span id="y">2026</span> Danélyz · Cousez, brodez, créez...</span><span>La Trinité, Martinique</span></div>
+  </div>
+</footer>
+
+<a class="wa-float" href="#" data-wa="Bonjour Danélyz !" aria-label="Écrire sur WhatsApp"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-3.3-.8-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6c-.1.2-.3.3-.1.6.1.2.6 1.1 1.4 1.8 1 .9 1.8 1.1 2.1 1.3.2.1.4.1.5-.1l.7-.9c.2-.2.4-.2.6-.1l1.9.9c.2.1.4.2.5.3 0 .2 0 .8-.2 1.5Z"/></svg></a>
+
+<noscript><style>.reveal{opacity:1;transform:none}</style></noscript>
+<script>
+(function(){
+  var WA="596696240496";
+  function waLink(t){return "https://wa.me/"+WA+"?text="+encodeURIComponent(t);}
+  document.querySelectorAll("[data-wa]").forEach(function(a){
+    a.href=waLink(a.getAttribute("data-wa"));
+    a.target="_blank";
+    a.rel="noopener noreferrer";
+  });
+  var f=document.getElementById("cform");
+  f.addEventListener("submit",function(e){
+    e.preventDefault();
+    var d=new FormData(f);
+    var t="Bonjour Danélyz,\n\nDemande : "+d.get("sujet")+"\nNom : "+d.get("nom")+(d.get("tel")?"\nTéléphone : "+d.get("tel"):"")+(d.get("msg")?"\n\n"+d.get("msg"):"");
+    window.open(waLink(t),"_blank","noopener");
+  });
+  var b=document.querySelector(".burger"), m=document.getElementById("menu");
+  function setMenu(open){
+    m.classList.toggle("open", open);
+    b.setAttribute("aria-expanded", open ? "true" : "false");
+    b.setAttribute("aria-label", open ? "Fermer le menu" : "Ouvrir le menu");
+    document.body.style.overflow = open ? "hidden" : "";
+  }
+  b.addEventListener("click", function(){ setMenu(!m.classList.contains("open")); });
+  m.querySelectorAll("a").forEach(function(a){
+    a.addEventListener("click", function(){ setMenu(false); });
+  });
+  document.addEventListener("keydown", function(e){
+    if(e.key === "Escape") setMenu(false);
+  });
+  document.getElementById("y").textContent=new Date().getFullYear();
+  if("IntersectionObserver" in window){
+    var io=new IntersectionObserver(function(es){
+      es.forEach(function(x){
+        if(x.isIntersecting){ x.target.classList.add("in"); io.unobserve(x.target); }
+      });
+    },{threshold:.12});
+    document.querySelectorAll(".reveal").forEach(function(el){ io.observe(el); });
+  } else {
+    document.querySelectorAll(".reveal").forEach(function(el){ el.classList.add("in"); });
+  }
+})();
+</script>
+</body>
+</html>
