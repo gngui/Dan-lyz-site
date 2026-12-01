@@ -68,3 +68,14 @@ test("isAllowedCheckoutUrl n'accepte que les hôtes prévus en https", function 
   );
   assert.equal(shop.isAllowedCheckoutUrl("pas une url", "boutique.myshopify.com", "danelyz.com"), false);
 });
+
+test("pickVariant prend le premier variant en vente", function () {
+  var variants = [
+    { id: "gid://shopify/ProductVariant/1", availableForSale: false, price: { amount: "10.00", currencyCode: "EUR" } },
+    { id: "gid://shopify/ProductVariant/2", availableForSale: true, price: { amount: "12.00", currencyCode: "EUR" } },
+    { id: "gid://shopify/ProductVariant/3", availableForSale: true, price: { amount: "9.00", currencyCode: "EUR" } }
+  ];
+  assert.equal(shop.pickVariant(variants).id, "gid://shopify/ProductVariant/2");
+  assert.equal(shop.pickVariant([{ id: "x", availableForSale: false, price: { amount: "1", currencyCode: "EUR" } }]), null);
+  assert.equal(shop.pickVariant(null), null);
+});

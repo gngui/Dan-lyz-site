@@ -35,10 +35,19 @@
       || parsed.host === "checkout.shopify.com";
   }
 
+  function pickVariant(variants) {
+    if (!Array.isArray(variants)) return null;
+    for (var i = 0; i < variants.length; i++) {
+      if (variants[i] && variants[i].availableForSale) return variants[i];
+    }
+    return null;
+  }
+
   return {
     formatPrice: formatPrice,
     isValidHandle: isValidHandle,
     productPageUrl: productPageUrl,
-    isAllowedCheckoutUrl: isAllowedCheckoutUrl
+    isAllowedCheckoutUrl: isAllowedCheckoutUrl,
+    pickVariant: pickVariant
   };
 });
