@@ -70,6 +70,36 @@
 
   var CART_MUTATION = "mutation CartCreate($variantId: ID!) { cartCreate(input: { lines: [{ merchandiseId: $variantId, quantity: 1 }] }) { cart { checkoutUrl } userErrors { message } } }";
 
+  var CART_LINES_MUTATION = "mutation CartCreate($lines: [CartLineInput!]!) { cartCreate(input: { lines: $lines }) { cart { checkoutUrl } userErrors { message } } }";
+
+  function paymentLines(lines) {
+    return (lines || []).map(function (line) {
+      return { merchandiseId: line.variantId, quantity: line.quantity };
+    });
+  }
+
+  function payLines(config, lines, fetchImpl, gate) {
+    if (!gate || gate.busy) return Promise.resolve({ status: "busy" });
+    var payload = paymentLines(lines);
+    if (!config || !config.myshopifyDomain || !config.storefrontToken || !payload.length) {
+      return Promise.resolve({ status: "unavailable" });
+    }
+    gate.busy = true;
+    return storefront(config, CART_LINES_MUTATION, { lines: payload }, fetchImpl).then(function (data) {
+      var url = checkoutUrlFromCart(data);
+      if (!isAllowedCheckoutUrl(url, config.myshopifyDomain, config.publicDomain)) {
+        return { status: "unavailable" };
+      }
+      return { status: "open", url: url };
+    }).catch(function (error) {
+      if (error && error.message === "userErrors") return { status: "unavailable-item" };
+      return { status: "unavailable" };
+    }).then(function (result) {
+      gate.busy = false;
+      return result;
+    });
+  }
+
   function normalizeProduct(node) {
     var edges = node.variants && node.variants.edges ? node.variants.edges : [];
     return {
@@ -439,6 +469,9 @@
     loadRayon: loadRayon,
     loadFiche: loadFiche,
     PRODUCTS_QUERY: PRODUCTS_QUERY,
-    CART_MUTATION: CART_MUTATION
+    CART_MUTATION: CART_MUTATION,
+    paymentLines: paymentLines,
+    CART_LINES_MUTATION: CART_LINES_MUTATION,
+    payLines: payLines
   };
 });

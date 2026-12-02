@@ -526,3 +526,82 @@ test("loadFiche refuse un handle invalide sans appel", async function () {
   assert.equal(nodes.back.getAttribute("href"), "couture.html");
   assert.equal(nodes.fiche.getAttribute("aria-busy"), "false");
 });
+
+test("paymentLines ne garde que l'identifiant et la quantité", function () {
+  assert.deepEqual(shop.paymentLines([{
+    handle: "fil-broder-1000",
+    variantId: "gid://shopify/ProductVariant/8",
+    title: "Fil",
+    amount: "8.00",
+    currencyCode: "EUR",
+    quantity: 2
+  }]), [{ merchandiseId: "gid://shopify/ProductVariant/8", quantity: 2 }]);
+  assert.equal(shop.CART_LINES_MUTATION.indexOf("CartLineInput") > -1, true);
+  assert.equal(shop.CART_LINES_MUTATION.indexOf("idempotency") > -1, false);
+});
+
+test("un second paiement pendant l'appel ne part pas", async function () {
+  var calls = 0;
+  var gate = { busy: false };
+  var pending;
+  function fetchImpl() {
+    calls += 1;
+    pending = Promise.resolve({
+      ok: true,
+      json: function () {
+        return Promise.resolve({ data: { cartCreate: { cart: { checkoutUrl: "https://checkout.shopify.com/pay" }, userErrors: [] } } });
+      }
+    });
+    return pending;
+  }
+  var lines = [{ variantId: "gid://shopify/ProductVariant/8", quantity: 2 }];
+  var first = shop.payLines(LIVE_CONFIG, lines, fetchImpl, gate);
+  var second = await shop.payLines(LIVE_CONFIG, lines, fetchImpl, gate);
+  assert.deepEqual(second, { status: "busy" });
+  assert.equal(calls, 1);
+  var opened = await first;
+  assert.deepEqual(opened, { status: "open", url: "https://checkout.shopify.com/pay" });
+  assert.equal(gate.busy, false);
+  assert.equal(lines[0].quantity, 2);
+});
+
+test("userErrors ne relance pas l'appel et une adresse refusée n'est pas ouverte", async function () {
+  var calls = 0;
+  function failFetch() {
+    calls += 1;
+    return Promise.resolve({
+      ok: true,
+      json: function () {
+        return Promise.resolve({ data: { cartCreate: { cart: null, userErrors: [{ message: "sold out" }] } } });
+      }
+    });
+  }
+  var gate = { busy: false };
+  var item = await shop.payLines(LIVE_CONFIG, [{ variantId: "gid://shopify/ProductVariant/8", quantity: 1 }], failFetch, gate);
+  assert.deepEqual(item, { status: "unavailable-item" });
+  assert.equal(calls, 1);
+  assert.equal(gate.busy, false);
+
+  var bad = await shop.payLines(LIVE_CONFIG, [{ variantId: "gid://shopify/ProductVariant/8", quantity: 1 }], function () {
+    return Promise.resolve({
+      ok: true,
+      json: function () {
+        return Promise.resolve({ data: { cartCreate: { cart: { checkoutUrl: "https://evil.example/cart" }, userErrors: [] } } });
+      }
+    });
+  }, { busy: false });
+  assert.deepEqual(bad, { status: "unavailable" });
+  assert.equal(bad.url, undefined);
+});
+
+test("sans jeton le paiement ne contacte pas la boutique", async function () {
+  var calls = 0;
+  var result = await shop.payLines(
+    { myshopifyDomain: "boutique.myshopify.com", publicDomain: "danelyz.com", storefrontToken: "", apiVersion: "2026-10" },
+    [{ variantId: "gid://shopify/ProductVariant/8", quantity: 1 }],
+    function () { calls += 1; return Promise.reject(new Error("ne pas appeler")); },
+    { busy: false }
+  );
+  assert.deepEqual(result, { status: "unavailable" });
+  assert.equal(calls, 0);
+});
