@@ -1,0 +1,104 @@
+(function (root, factory) {
+  var api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  if (root) root.DanelyzCart = api;
+})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+  var HANDLE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+  var VARIANT = /^gid:\/\/shopify\/ProductVariant\/\S+$/;
+  var AMOUNT = /^(?:0|[1-9]\d*)(?:\.\d+)?$/;
+  var CURRENCY = /^[A-Z]{3}$/;
+
+  function emptyCart() {
+    return { v: 1, lines: [] };
+  }
+
+  function copyLine(line) {
+    return {
+      handle: line.handle,
+      variantId: line.variantId,
+      title: line.title,
+      amount: line.amount,
+      currencyCode: line.currencyCode,
+      quantity: line.quantity
+    };
+  }
+
+  function cleanLine(line) {
+    if (!line) return null;
+    var quantity = line.quantity;
+    if (typeof quantity !== "number" || !Number.isInteger(quantity) || quantity < 1 || quantity > 99) return null;
+    if (!HANDLE.test(line.handle)) return null;
+    if (typeof line.variantId !== "string" || !VARIANT.test(line.variantId)) return null;
+    if (typeof line.title !== "string" || line.title.length === 0) return null;
+    if (typeof line.amount !== "string" || !AMOUNT.test(line.amount)) return null;
+    if (typeof line.currencyCode !== "string" || !CURRENCY.test(line.currencyCode)) return null;
+    return copyLine(line);
+  }
+
+  function parseCart(raw) {
+    var data = raw;
+    if (typeof raw === "string") {
+      try { data = JSON.parse(raw); } catch (error) { return emptyCart(); }
+    }
+    if (!data || data.v !== 1 || !Array.isArray(data.lines)) return emptyCart();
+    return { v: 1, lines: data.lines.map(cleanLine).filter(Boolean) };
+  }
+
+  function addItem(cart, item) {
+    var clean = cleanLine(item);
+    if (!clean) return { v: 1, lines: cart.lines.map(copyLine) };
+    var lines = cart.lines.map(copyLine);
+    if (lines.length && lines[0].currencyCode !== clean.currencyCode) return { v: 1, lines: lines };
+    var found = false;
+    lines.forEach(function (line) {
+      if (line.variantId === clean.variantId) {
+        line.quantity = Math.min(99, line.quantity + clean.quantity);
+        found = true;
+      }
+    });
+    if (!found) lines.push(clean);
+    return { v: 1, lines: lines };
+  }
+
+  function setQuantity(cart, variantId, quantity) {
+    var lines = [];
+    cart.lines.forEach(function (line) {
+      if (line.variantId !== variantId) {
+        lines.push(copyLine(line));
+        return;
+      }
+      if (!Number.isInteger(quantity) || quantity < 1) return;
+      var next = copyLine(line);
+      next.quantity = Math.min(99, quantity);
+      lines.push(next);
+    });
+    return { v: 1, lines: lines };
+  }
+
+  function cartCents(cart) {
+    return cart.lines.reduce(function (sum, line) {
+      return sum + Math.round(Number(line.amount) * 100) * line.quantity;
+    }, 0);
+  }
+
+  function formatPrice(amount, currencyCode) {
+    var formatted = new Intl.NumberFormat("fr-FR", { style: "currency", currency: currencyCode }).format(Number(amount));
+    return formatted.replace(/\u202f/g, " ").replace(/\u00a0/g, " ");
+  }
+
+  function cartSummary(cart) {
+    var count = cart.lines.reduce(function (sum, line) { return sum + line.quantity; }, 0);
+    var noun = count === 1 ? "1 article" : count + " articles";
+    var currency = cart.lines.length ? cart.lines[0].currencyCode : "EUR";
+    return noun + " · " + formatPrice(cartCents(cart) / 100, currency);
+  }
+
+  return {
+    emptyCart: emptyCart,
+    parseCart: parseCart,
+    addItem: addItem,
+    setQuantity: setQuantity,
+    cartCents: cartCents,
+    cartSummary: cartSummary
+  };
+});
