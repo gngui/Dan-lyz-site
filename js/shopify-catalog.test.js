@@ -605,3 +605,25 @@ test("sans jeton le paiement ne contacte pas la boutique", async function () {
   assert.deepEqual(result, { status: "unavailable" });
   assert.equal(calls, 0);
 });
+
+test("une erreur directe libère le paiement suivant", async function () {
+  var gate = { busy: false };
+  var lines = [{ variantId: "gid://shopify/ProductVariant/8", quantity: 1 }];
+  var thrown = await shop.payLines(LIVE_CONFIG, lines, function () {
+    throw new Error("sync");
+  }, gate);
+  assert.deepEqual(thrown, { status: "unavailable" });
+  assert.equal(gate.busy, false);
+  var calls = 0;
+  var next = await shop.payLines(LIVE_CONFIG, lines, function () {
+    calls += 1;
+    return Promise.resolve({
+      ok: true,
+      json: function () {
+        return Promise.resolve({ data: { cartCreate: { cart: { checkoutUrl: "https://checkout.shopify.com/pay" }, userErrors: [] } } });
+      }
+    });
+  }, gate);
+  assert.equal(calls, 1);
+  assert.deepEqual(next, { status: "open", url: "https://checkout.shopify.com/pay" });
+});

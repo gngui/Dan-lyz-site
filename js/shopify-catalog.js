@@ -85,7 +85,9 @@
       return Promise.resolve({ status: "unavailable" });
     }
     gate.busy = true;
-    return storefront(config, CART_LINES_MUTATION, { lines: payload }, fetchImpl).then(function (data) {
+    return Promise.resolve().then(function () {
+      return storefront(config, CART_LINES_MUTATION, { lines: payload }, fetchImpl);
+    }).then(function (data) {
       var url = checkoutUrlFromCart(data);
       if (!isAllowedCheckoutUrl(url, config.myshopifyDomain, config.publicDomain)) {
         return { status: "unavailable" };
