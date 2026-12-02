@@ -183,6 +183,7 @@
       if (buy.getAttribute("data-busy") === "1") return;
       var label = buy.textContent;
       buy.setAttribute("data-busy", "1");
+      buy.setAttribute("aria-busy", "true");
       buy.textContent = "Connexion…";
       withRetries(function () {
         return storefront(config, CART_MUTATION, { variantId: variantId }, fetchImpl).then(checkoutUrlFromCart);
@@ -192,6 +193,7 @@
       }).catch(function () {
         buy.textContent = label;
         buy.removeAttribute("data-busy");
+        buy.removeAttribute("aria-busy");
         view.location.assign(buy.href);
       });
     });
@@ -239,6 +241,185 @@
     });
   }
 
+  var RAYONS = {
+    couture: "couture.html",
+    broderie: "broderie.html",
+    patronage: "patronage.html",
+    maison: "maison.html"
+  };
+
+  function knownRayon(rayon) {
+    return typeof rayon === "string" && Object.prototype.hasOwnProperty.call(RAYONS, rayon);
+  }
+
+  function parseFicheQuery(search) {
+    var raw = typeof search === "string" ? search : "";
+    if (raw.charAt(0) === "?") raw = raw.slice(1);
+    var params = new URLSearchParams(raw);
+    var handle = params.get("handle");
+    var rayon = params.get("rayon");
+    return {
+      handle: isValidHandle(handle) ? handle : null,
+      rayon: knownRayon(rayon) ? rayon : null
+    };
+  }
+
+  function ficheUrl(handle, rayon) {
+    if (!isValidHandle(handle)) throw new Error("invalid handle");
+    var url = "produit.html?handle=" + handle;
+    if (knownRayon(rayon)) url += "&rayon=" + rayon;
+    return url;
+  }
+
+  function rayonHref(rayon) {
+    return knownRayon(rayon) ? RAYONS[rayon] : "index.html";
+  }
+
+  function applyCard(card, product) {
+    var titleEl = card.querySelector(".t > b") || card.querySelector("b");
+    if (titleEl) titleEl.textContent = product.title;
+    var img = card.querySelector("img");
+    if (img && typeof product.imageUrl === "string" && product.imageUrl.indexOf("https://") === 0) {
+      img.src = product.imageUrl;
+      img.alt = product.imageAlt || product.title;
+    }
+    var priceEl = card.querySelector(".pr");
+    var stockEl = card.querySelector(".stock");
+    var variant = pickVariant(product.variants);
+    var shown = variant || (product.variants && product.variants[0]);
+    if (priceEl && shown && shown.price) {
+      priceEl.textContent = formatPrice(shown.price.amount, shown.price.currencyCode);
+    }
+    if (stockEl) stockEl.textContent = variant ? "En stock" : "Épuisé";
+  }
+
+  function setHidden(node, hidden) {
+    if (!node) return;
+    node.hidden = hidden;
+    if (hidden) node.setAttribute("hidden", "");
+    else node.removeAttribute("hidden");
+  }
+
+  function loadRayon(doc, config, fetchImpl, delayMs) {
+    if (delayMs === undefined) delayMs = 1000;
+    var cards = Array.prototype.slice.call(doc.querySelectorAll("[data-handle]"));
+    cards.forEach(function (card) {
+      var handle = card.getAttribute("data-handle");
+      var rayon = card.getAttribute("data-rayon");
+      if (isValidHandle(handle)) card.setAttribute("href", ficheUrl(handle, rayon));
+    });
+    if (!config.myshopifyDomain || !config.storefrontToken) return Promise.resolve();
+    var handles = [];
+    cards.forEach(function (card) {
+      var handle = card.getAttribute("data-handle");
+      if (isValidHandle(handle)) handles.push(handle);
+    });
+    if (!handles.length) return Promise.resolve();
+    return withRetries(function () {
+      return storefront(config, PRODUCTS_QUERY, {
+        query: handles.map(function (handle) { return "handle:" + handle; }).join(" OR ")
+      }, fetchImpl);
+    }, 3, delayMs).then(function (data) {
+      var byHandle = {};
+      var edges = data.products && data.products.edges ? data.products.edges : [];
+      edges.forEach(function (edge) {
+        var product = normalizeProduct(edge.node);
+        byHandle[product.handle] = product;
+      });
+      cards.forEach(function (card) {
+        var product = byHandle[card.getAttribute("data-handle")];
+        if (product) applyCard(card, product);
+      });
+    }).catch(function () {
+      return undefined;
+    });
+  }
+
+  function fillFiche(doc, product, config, fetchImpl, delayMs) {
+    var title = doc.getElementById("fiche-title");
+    var text = doc.getElementById("fiche-text");
+    var price = doc.getElementById("fiche-price");
+    var stock = doc.getElementById("fiche-stock");
+    var img = doc.getElementById("fiche-img");
+    var buy = doc.getElementById("buy");
+    if (title) title.textContent = product.title;
+    if (text) text.textContent = product.description;
+    if (doc.title !== undefined) doc.title = product.title + " · Danélyz";
+    if (img && typeof product.imageUrl === "string" && product.imageUrl.indexOf("https://") === 0) {
+      img.src = product.imageUrl;
+      img.alt = product.imageAlt || product.title;
+    }
+    var variant = pickVariant(product.variants);
+    var shown = variant || (product.variants && product.variants[0]);
+    if (price && shown && shown.price) {
+      price.textContent = formatPrice(shown.price.amount, shown.price.currencyCode);
+    }
+    if (stock) stock.textContent = variant ? "En stock" : "Épuisé";
+    if (!variant) {
+      setHidden(buy, true);
+      return;
+    }
+    if (buy) {
+      setHidden(buy, false);
+      buy.setAttribute("data-variant-id", variant.id);
+      if (config.publicDomain) buy.setAttribute("href", productPageUrl(config.publicDomain, product.handle));
+      bindBuy(buy, config, fetchImpl, delayMs, doc.defaultView);
+    }
+  }
+
+  function loadFiche(doc, loc, config, fetchImpl, delayMs) {
+    if (delayMs === undefined) delayMs = 1000;
+    var parsed = parseFicheQuery(loc && loc.search ? loc.search : "");
+    var fiche = doc.getElementById("fiche");
+    var back = doc.getElementById("back");
+    var missing = doc.getElementById("missing");
+    var failed = doc.getElementById("price-fail");
+    var buy = doc.getElementById("buy");
+    if (back) back.setAttribute("href", rayonHref(parsed.rayon));
+    if (!parsed.handle) {
+      if (fiche) fiche.setAttribute("aria-busy", "false");
+      setHidden(fiche, true);
+      setHidden(missing, false);
+      setHidden(buy, true);
+      return Promise.resolve();
+    }
+    if (!config.myshopifyDomain || !config.storefrontToken) {
+      if (fiche) fiche.setAttribute("aria-busy", "false");
+      setHidden(failed, false);
+      setHidden(buy, true);
+      return Promise.resolve();
+    }
+    return withRetries(function () {
+      return storefront(config, PRODUCTS_QUERY, { query: "handle:" + parsed.handle }, fetchImpl);
+    }, 3, delayMs).then(function (data) {
+      var edges = data.products && data.products.edges ? data.products.edges : [];
+      var node = null;
+      edges.forEach(function (edge) {
+        if (edge.node && edge.node.handle === parsed.handle) node = edge.node;
+      });
+      if (!node) {
+        if (fiche) fiche.setAttribute("aria-busy", "false");
+        setHidden(fiche, true);
+        setHidden(missing, false);
+        setHidden(buy, true);
+        return;
+      }
+      fillFiche(doc, normalizeProduct(node), config, fetchImpl, delayMs);
+      if (fiche) fiche.setAttribute("aria-busy", "false");
+    }).catch(function () {
+      if (fiche) fiche.setAttribute("aria-busy", "false");
+      setHidden(failed, false);
+      setHidden(buy, true);
+      if (config.publicDomain) {
+        var link = doc.getElementById("shop-link");
+        if (link) {
+          setHidden(link, false);
+          link.setAttribute("href", productPageUrl(config.publicDomain, parsed.handle));
+        }
+      }
+    });
+  }
+
   return {
     formatPrice: formatPrice,
     isValidHandle: isValidHandle,
@@ -251,6 +432,12 @@
     checkoutUrlFromCart: checkoutUrlFromCart,
     applyProduct: applyProduct,
     loadCatalog: loadCatalog,
+    parseFicheQuery: parseFicheQuery,
+    ficheUrl: ficheUrl,
+    rayonHref: rayonHref,
+    applyCard: applyCard,
+    loadRayon: loadRayon,
+    loadFiche: loadFiche,
     PRODUCTS_QUERY: PRODUCTS_QUERY,
     CART_MUTATION: CART_MUTATION
   };

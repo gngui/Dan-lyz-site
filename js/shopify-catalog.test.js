@@ -259,6 +259,7 @@ function matches(node, selector) {
   if (selector === ".soon") return node.className === "soon";
   if (selector === ".t") return node.className === "t";
   if (selector === ".buyline") return node.className === "buyline";
+  if (selector === ".stock") return node.className === "stock";
   return false;
 }
 
@@ -458,4 +459,70 @@ test("trois échecs de panier ouvrent la fiche produit", async function () {
   assert.equal(carts, 3);
   assert.equal(doc.article.querySelector("[data-buy]").textContent, "Commander");
   assert.equal(doc.defaultView.location.assigned, "https://boutique.myshopify.com/products/kit-coupe-dor");
+});
+
+test("parseFicheQuery lit le handle et le rayon", function () {
+  assert.deepEqual(shop.parseFicheQuery("?handle=elna-experience-530&rayon=couture"), {
+    handle: "elna-experience-530",
+    rayon: "couture"
+  });
+  assert.deepEqual(shop.parseFicheQuery(""), { handle: null, rayon: null });
+  assert.deepEqual(shop.parseFicheQuery("?handle=../admin&rayon=couture"), { handle: null, rayon: "couture" });
+  assert.deepEqual(shop.parseFicheQuery("?handle=kit-coupe-dor&rayon=atelier"), { handle: "kit-coupe-dor", rayon: null });
+});
+
+test("ficheUrl construit l'adresse de la fiche", function () {
+  assert.equal(shop.ficheUrl("elna-experience-530", "couture"), "produit.html?handle=elna-experience-530&rayon=couture");
+  assert.equal(shop.ficheUrl("kit-coupe-dor", "atelier"), "produit.html?handle=kit-coupe-dor");
+  assert.equal(shop.rayonHref("broderie"), "broderie.html");
+  assert.equal(shop.rayonHref(null), "index.html");
+});
+
+test("applyCard affiche Épuisé sans bouton Commander", function () {
+  var card = el("a", "pcard");
+  var img = el("img", "");
+  img.src = "images/mannequin.webp";
+  var t = el("span", "t");
+  var name = el("b", "");
+  name.textContent = "Ancien";
+  var price = el("span", "pr");
+  var stock = el("span", "stock");
+  stock.textContent = "En stock";
+  t.appendChild(name);
+  t.appendChild(price);
+  t.appendChild(stock);
+  card.appendChild(img);
+  card.appendChild(t);
+  shop.applyCard(card, {
+    handle: "mannequin-taille-s",
+    title: "Mannequin taille S",
+    imageUrl: "http://insecure.example/a.jpg",
+    imageAlt: "",
+    variants: [{ id: "gid://shopify/ProductVariant/5", availableForSale: false, price: { amount: "250.00", currencyCode: "EUR" } }]
+  });
+  assert.equal(card.querySelector(".t > b").textContent, "Mannequin taille S");
+  assert.equal(card.querySelector(".pr").textContent, "250,00 €");
+  assert.equal(card.querySelector(".stock").textContent, "Épuisé");
+  assert.equal(card.querySelector("[data-buy]"), null);
+  assert.equal(card.querySelector("img").src, "images/mannequin.webp");
+});
+
+test("loadFiche refuse un handle invalide sans appel", async function () {
+  var nodes = {};
+  ["fiche", "back", "missing", "price-fail", "buy", "shop-link"].forEach(function (id) {
+    nodes[id] = el("div", "");
+  });
+  var calls = 0;
+  var doc = {
+    getElementById: function (id) { return nodes[id] || null; }
+  };
+  await shop.loadFiche(doc, { search: "?handle=../admin&rayon=couture" }, LIVE_CONFIG, function () {
+    calls += 1;
+    return Promise.reject(new Error("ne pas appeler"));
+  }, 0);
+  assert.equal(calls, 0);
+  assert.equal(nodes.missing.hidden, false);
+  assert.equal(nodes.fiche.hidden, true);
+  assert.equal(nodes.back.getAttribute("href"), "couture.html");
+  assert.equal(nodes.fiche.getAttribute("aria-busy"), "false");
 });
