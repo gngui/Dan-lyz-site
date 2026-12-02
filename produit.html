@@ -46,7 +46,7 @@
         <p class="tarif" id="fiche-price"></p>
         <p class="stock" id="fiche-stock"></p>
         <p id="price-fail" hidden>Le prix ne s'affiche pas pour le moment. <a id="shop-link" class="more" hidden>Voir l'article sur la boutique</a></p>
-        <a id="buy" class="btn btn-teal" data-buy href="index.html#contact" hidden>Commander</a>
+        <button id="buy" class="btn btn-teal" type="button" hidden>Ajouter au panier</button>
       </div>
     </article>
   </div>
@@ -72,5 +72,7 @@
 <script src="js/shopify-config.js"></script>
 <script src="js/shopify-catalog.js"></script>
 <script>DanelyzShopify.loadFiche(document, location, DanelyzShopifyConfig, fetch);</script>
+<script src="js/cart.js"></script>
+<script>DanelyzCart.mount(document, localStorage, DanelyzShopifyConfig, fetch, function (url) { location.assign(url); });</script>
 </body>
 </html>

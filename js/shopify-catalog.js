@@ -393,9 +393,12 @@
     }
     if (buy) {
       setHidden(buy, false);
+      buy.textContent = "Ajouter au panier";
+      buy.setAttribute("data-handle", product.handle);
       buy.setAttribute("data-variant-id", variant.id);
-      if (config.publicDomain) buy.setAttribute("href", productPageUrl(config.publicDomain, product.handle));
-      bindBuy(buy, config, fetchImpl, delayMs, doc.defaultView);
+      buy.setAttribute("data-title", product.title);
+      buy.setAttribute("data-amount", variant.price.amount);
+      buy.setAttribute("data-currency", variant.price.currencyCode);
     }
   }
 

@@ -627,3 +627,25 @@ test("une erreur directe libère le paiement suivant", async function () {
   assert.equal(calls, 1);
   assert.deepEqual(next, { status: "open", url: "https://checkout.shopify.com/pay" });
 });
+
+test("loadFiche en stock propose l'ajout sans ouvrir le paiement", async function () {
+  var nodes = {};
+  ["fiche", "fiche-title", "fiche-text", "fiche-price", "fiche-stock", "fiche-img", "price-fail", "buy"].forEach(function (id) {
+    nodes[id] = el("div", "");
+  });
+  var calls = 0;
+  var doc = {
+    title: "",
+    getElementById: function (id) { return nodes[id] || null; }
+  };
+  await shop.loadFiche(doc, { search: "?handle=kit-coupe-dor&rayon=patronage" }, LIVE_CONFIG, function () {
+    calls += 1;
+    return Promise.resolve(productResponse());
+  }, 0);
+  assert.equal(calls, 1);
+  assert.equal(nodes.buy.hidden, false);
+  assert.equal(nodes.buy.textContent, "Ajouter au panier");
+  assert.equal(nodes.buy.getAttribute("data-variant-id"), "gid://shopify/ProductVariant/7");
+  assert.equal(nodes.buy.getAttribute("data-amount"), "190.00");
+  assert.equal(nodes.buy.listeners.click, undefined);
+});

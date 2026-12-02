@@ -1,5 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("fs");
 const cart = require("./cart");
 
 var ELNA = {
@@ -118,4 +119,20 @@ test("le résultat du paiement ne vide pas le panier et ne garde pas l'adresse",
   assert.equal(missing.alert, "Un article n'est plus disponible.");
   assert.equal(cart.paymentFollowUp(stored, { status: "busy" }).alert, "");
   assert.equal(JSON.stringify(opened.cart).indexOf("checkout.shopify.com"), -1);
+});
+
+test("chaque page charge le bandeau et la fiche propose l'ajout", function () {
+  ["index.html", "couture.html", "broderie.html", "patronage.html", "maison.html", "produit.html", "formation.html", "viking.html", "broderie-facon.html", "apropos.html"].forEach(function (page) {
+    var html = fs.readFileSync(page, "utf8");
+    assert.equal(html.indexOf('src="js/shopify-config.js"') > -1, true, page);
+    assert.equal(html.indexOf('src="js/shopify-catalog.js"') > -1, true, page);
+    assert.equal(html.indexOf('src="js/cart.js"') > -1, true, page);
+    assert.equal(html.indexOf("DanelyzCart.mount") > -1, true, page);
+  });
+  var produit = fs.readFileSync("produit.html", "utf8");
+  assert.equal(produit.indexOf("Ajouter au panier") > -1, true);
+  assert.equal(produit.indexOf(">Commander<") > -1, false);
+  var css = fs.readFileSync("css/site.css", "utf8");
+  assert.equal(css.indexOf("#cart-bar") > -1, true);
+  assert.equal(css.indexOf("min-height:44px") > -1, true);
 });

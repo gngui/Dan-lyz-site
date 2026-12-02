@@ -145,6 +145,147 @@
     };
   }
 
+  function mount(doc, storage, config, fetchImpl, assign) {
+    var read = readCart(storage);
+    var state = { cart: read.cart, open: false, paying: false, alert: "", storageNote: read.storageNote };
+    var gate = { busy: false };
+
+    function persist() {
+      if (writeCart(storage, state.cart)) state.storageNote = true;
+    }
+
+    function draw(focus) {
+      var old = doc.getElementById("cart-bar");
+      if (old) old.remove();
+      var model = barModel(state.cart, state);
+      if (model.hidden) return;
+      var bar = doc.createElement("div");
+      bar.id = "cart-bar";
+      if (model.storageNote) {
+        var note = doc.createElement("p");
+        note.textContent = model.storageNote;
+        bar.appendChild(note);
+      }
+      if (state.open) {
+        var sheet = doc.createElement("div");
+        sheet.id = "cart-sheet";
+        var title = doc.createElement("h2");
+        title.id = "cart-title";
+        title.tabIndex = -1;
+        title.textContent = "Votre panier";
+        sheet.appendChild(title);
+        model.lines.forEach(function (line) {
+          var row = doc.createElement("div");
+          var name = doc.createElement("span");
+          name.textContent = line.title + " · " + line.price;
+          var minus = doc.createElement("button");
+          minus.type = "button";
+          minus.textContent = "−";
+          minus.setAttribute("aria-label", "Diminuer " + line.title);
+          minus.addEventListener("click", function () {
+            state.cart = setQuantity(state.cart, line.variantId, line.quantity - 1);
+            state.alert = "";
+            persist();
+            draw("");
+          });
+          var qty = doc.createElement("span");
+          qty.textContent = String(line.quantity);
+          var plus = doc.createElement("button");
+          plus.type = "button";
+          plus.textContent = "+";
+          plus.setAttribute("aria-label", "Augmenter " + line.title);
+          if (line.plusDisabled) plus.setAttribute("aria-disabled", "true");
+          plus.addEventListener("click", function () {
+            if (line.plusDisabled) return;
+            state.cart = setQuantity(state.cart, line.variantId, line.quantity + 1);
+            state.alert = "";
+            persist();
+            draw("");
+          });
+          row.appendChild(name);
+          row.appendChild(minus);
+          row.appendChild(qty);
+          row.appendChild(plus);
+          sheet.appendChild(row);
+        });
+        if (model.alert) {
+          var alert = doc.createElement("p");
+          alert.setAttribute("role", "alert");
+          alert.textContent = model.alert;
+          sheet.appendChild(alert);
+        }
+        bar.appendChild(sheet);
+      }
+      var summary = doc.createElement("div");
+      summary.id = "cart-summary";
+      var toggle = doc.createElement("button");
+      toggle.type = "button";
+      toggle.id = "cart-toggle";
+      toggle.textContent = model.summary;
+      toggle.setAttribute("aria-label", model.summaryLabel);
+      toggle.setAttribute("aria-expanded", state.open ? "true" : "false");
+      toggle.setAttribute("aria-live", "polite");
+      toggle.addEventListener("click", function () {
+        state.open = !state.open;
+        draw(state.open ? "title" : "toggle");
+      });
+      var pay = doc.createElement("button");
+      pay.type = "button";
+      pay.id = "cart-pay";
+      pay.textContent = model.payLabel;
+      if (model.payBusy) pay.setAttribute("aria-busy", "true");
+      pay.addEventListener("click", function () {
+        if (state.paying) return;
+        state.paying = true;
+        state.open = true;
+        draw("");
+        var payer = globalThis.DanelyzShopify && globalThis.DanelyzShopify.payLines;
+        var pending = payer
+          ? payer(config, state.cart.lines, fetchImpl, gate)
+          : Promise.resolve({ status: "unavailable" });
+        pending.then(function (result) {
+          var follow = paymentFollowUp(state.cart, result);
+          state.cart = follow.cart;
+          state.alert = follow.alert;
+          state.paying = false;
+          draw("");
+          if (follow.assignUrl) assign(follow.assignUrl);
+        });
+      });
+      summary.appendChild(toggle);
+      summary.appendChild(pay);
+      bar.appendChild(summary);
+      doc.body.appendChild(bar);
+      if (focus === "title" && doc.getElementById("cart-title")) doc.getElementById("cart-title").focus();
+      if (focus === "toggle" && doc.getElementById("cart-toggle")) doc.getElementById("cart-toggle").focus();
+    }
+
+    doc.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && state.open) {
+        state.open = false;
+        draw("toggle");
+      }
+    });
+    var buy = doc.getElementById("buy");
+    if (buy) {
+      buy.addEventListener("click", function (event) {
+        if (event && event.preventDefault) event.preventDefault();
+        state.cart = addItem(state.cart, {
+          handle: buy.getAttribute("data-handle"),
+          variantId: buy.getAttribute("data-variant-id"),
+          title: buy.getAttribute("data-title"),
+          amount: buy.getAttribute("data-amount"),
+          currencyCode: buy.getAttribute("data-currency"),
+          quantity: 1
+        });
+        state.open = true;
+        persist();
+        draw("title");
+      });
+    }
+    draw("");
+  }
+
   return {
     emptyCart: emptyCart,
     parseCart: parseCart,
@@ -155,6 +296,7 @@
     readCart: readCart,
     writeCart: writeCart,
     barModel: barModel,
-    paymentFollowUp: paymentFollowUp
+    paymentFollowUp: paymentFollowUp,
+    mount: mount
   };
 });
