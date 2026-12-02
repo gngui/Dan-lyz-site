@@ -97,7 +97,16 @@
   var PAY_ITEM = "Un article n'est plus disponible.";
   var STORAGE_NOTE = "Le panier sera vide en changeant de page.";
 
+  function safeStorage(win) {
+    try {
+      return win.localStorage;
+    } catch (error) {
+      return null;
+    }
+  }
+
   function readCart(storage) {
+    if (!storage) return { cart: emptyCart(), storageNote: true };
     try {
       return { cart: parseCart(storage.getItem("danelyz.cart")), storageNote: false };
     } catch (error) {
@@ -106,6 +115,7 @@
   }
 
   function writeCart(storage, cart) {
+    if (!storage) return true;
     try {
       storage.setItem("danelyz.cart", JSON.stringify(cart));
       return false;
@@ -149,16 +159,34 @@
     var read = readCart(storage);
     var state = { cart: read.cart, open: false, paying: false, alert: "", storageNote: read.storageNote };
     var gate = { busy: false };
+    var live = doc.getElementById("cart-live");
+    if (!live) {
+      live = doc.createElement("span");
+      live.id = "cart-live";
+      live.setAttribute("aria-live", "polite");
+      doc.body.appendChild(live);
+    }
 
     function persist() {
       if (writeCart(storage, state.cart)) state.storageNote = true;
     }
 
-    function draw(focus) {
+    function draw(focus, focusVariant) {
       var old = doc.getElementById("cart-bar");
       if (old) old.remove();
       var model = barModel(state.cart, state);
-      if (model.hidden) return;
+      var count = state.cart.lines.reduce(function (sum, line) { return sum + line.quantity; }, 0);
+      live.textContent = count === 1 ? "1 article" : count + " articles";
+      if (model.hidden) {
+        if (focus) {
+          var emptyTarget = doc.getElementById("buy") || doc.querySelector("main");
+          if (emptyTarget) {
+            if (emptyTarget.tagName === "MAIN") emptyTarget.tabIndex = -1;
+            emptyTarget.focus();
+          }
+        }
+        return;
+      }
       var bar = doc.createElement("div");
       bar.id = "cart-bar";
       if (model.storageNote) {
@@ -174,24 +202,26 @@
         title.tabIndex = -1;
         title.textContent = "Votre panier";
         sheet.appendChild(title);
-        model.lines.forEach(function (line) {
+        model.lines.forEach(function (line, index) {
           var row = doc.createElement("div");
           var name = doc.createElement("span");
           name.textContent = line.title + " · " + line.price;
           var minus = doc.createElement("button");
           minus.type = "button";
+          minus.id = "cart-minus-" + index;
           minus.textContent = "−";
           minus.setAttribute("aria-label", "Diminuer " + line.title);
           minus.addEventListener("click", function () {
             state.cart = setQuantity(state.cart, line.variantId, line.quantity - 1);
             state.alert = "";
             persist();
-            draw("");
+            draw(minus.id, line.variantId);
           });
           var qty = doc.createElement("span");
           qty.textContent = String(line.quantity);
           var plus = doc.createElement("button");
           plus.type = "button";
+          plus.id = "cart-plus-" + index;
           plus.textContent = "+";
           plus.setAttribute("aria-label", "Augmenter " + line.title);
           if (line.plusDisabled) plus.setAttribute("aria-disabled", "true");
@@ -200,7 +230,7 @@
             state.cart = setQuantity(state.cart, line.variantId, line.quantity + 1);
             state.alert = "";
             persist();
-            draw("");
+            draw(plus.id, line.variantId);
           });
           row.appendChild(name);
           row.appendChild(minus);
@@ -224,7 +254,6 @@
       toggle.textContent = model.summary;
       toggle.setAttribute("aria-label", model.summaryLabel);
       toggle.setAttribute("aria-expanded", state.open ? "true" : "false");
-      toggle.setAttribute("aria-live", "polite");
       toggle.addEventListener("click", function () {
         state.open = !state.open;
         draw(state.open ? "title" : "toggle");
@@ -258,6 +287,11 @@
       doc.body.appendChild(bar);
       if (focus === "title" && doc.getElementById("cart-title")) doc.getElementById("cart-title").focus();
       if (focus === "toggle" && doc.getElementById("cart-toggle")) doc.getElementById("cart-toggle").focus();
+      if (focus && focus !== "title" && focus !== "toggle") {
+        var lineRemains = state.cart.lines.some(function (line) { return line.variantId === focusVariant; });
+        var target = (lineRemains && doc.getElementById(focus)) || doc.getElementById("cart-toggle");
+        if (target) target.focus();
+      }
     }
 
     doc.addEventListener("keydown", function (event) {
@@ -293,6 +327,7 @@
     setQuantity: setQuantity,
     cartCents: cartCents,
     cartSummary: cartSummary,
+    safeStorage: safeStorage,
     readCart: readCart,
     writeCart: writeCart,
     barModel: barModel,

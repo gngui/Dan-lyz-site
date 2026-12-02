@@ -73,6 +73,6 @@
 <script src="js/shopify-catalog.js"></script>
 <script>DanelyzShopify.loadFiche(document, location, DanelyzShopifyConfig, fetch);</script>
 <script src="js/cart.js"></script>
-<script>DanelyzCart.mount(document, localStorage, DanelyzShopifyConfig, fetch, function (url) { location.assign(url); });</script>
+<script>DanelyzCart.mount(document, DanelyzCart.safeStorage(window), DanelyzShopifyConfig, fetch, function (url) { location.assign(url); });</script>
 </body>
 </html>

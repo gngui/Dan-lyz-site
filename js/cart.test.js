@@ -20,6 +20,69 @@ var FIL = {
   quantity: 1
 };
 
+function fakeDocument() {
+  var doc = { activeElement: null, listeners: {} };
+
+  function Element(tagName) {
+    this.tagName = tagName.toUpperCase();
+    this.children = [];
+    this.attributes = {};
+    this.listeners = {};
+    this.parentNode = null;
+    this.id = "";
+    this.textContent = "";
+  }
+
+  Element.prototype.appendChild = function (child) {
+    child.parentNode = this;
+    this.children.push(child);
+    return child;
+  };
+  Element.prototype.remove = function () {
+    if (!this.parentNode) return;
+    this.parentNode.children = this.parentNode.children.filter(function (child) { return child !== this; }, this);
+    this.parentNode = null;
+  };
+  Element.prototype.setAttribute = function (name, value) {
+    this.attributes[name] = String(value);
+  };
+  Element.prototype.getAttribute = function (name) {
+    return Object.prototype.hasOwnProperty.call(this.attributes, name) ? this.attributes[name] : null;
+  };
+  Element.prototype.addEventListener = function (name, listener) {
+    this.listeners[name] = listener;
+  };
+  Element.prototype.click = function () {
+    if (this.listeners.click) this.listeners.click({ preventDefault: function () {} });
+  };
+  Element.prototype.focus = function () {
+    doc.activeElement = this;
+  };
+
+  function findById(node, id) {
+    if (node.id === id) return node;
+    for (var index = 0; index < node.children.length; index += 1) {
+      var found = findById(node.children[index], id);
+      if (found) return found;
+    }
+    return null;
+  }
+
+  doc.createElement = function (tagName) { return new Element(tagName); };
+  doc.body = doc.createElement("body");
+  doc.main = doc.createElement("main");
+  doc.body.appendChild(doc.main);
+  doc.getElementById = function (id) { return findById(doc.body, id); };
+  doc.querySelector = function (selector) { return selector === "main" ? doc.main : null; };
+  doc.addEventListener = function (name, listener) { doc.listeners[name] = listener; };
+  return doc;
+}
+
+function containsText(node, text) {
+  if (node.textContent === text) return true;
+  return node.children.some(function (child) { return containsText(child, text); });
+}
+
 test("le même variant augmente, un autre s'ajoute à la fin", function () {
   var first = cart.addItem(cart.emptyCart(), ELNA);
   var second = cart.addItem(first, ELNA);
@@ -90,6 +153,26 @@ test("le stockage illisible ou refusé n'efface pas la mémoire de repli", funct
   assert.equal(cart.writeCart(storage, cart.addItem(cart.emptyCart(), FIL)), false);
   assert.equal(cart.readCart(storage).cart.lines[0].variantId, FIL.variantId);
   assert.equal(storage.getItem("danelyz.cart").indexOf("danelyz.cart"), -1);
+});
+
+test("sans stockage, le bandeau prévient et garde le focus sur plus", function () {
+  var doc = fakeDocument();
+  var buy = doc.createElement("button");
+  buy.id = "buy";
+  buy.setAttribute("data-handle", FIL.handle);
+  buy.setAttribute("data-variant-id", FIL.variantId);
+  buy.setAttribute("data-title", FIL.title);
+  buy.setAttribute("data-amount", FIL.amount);
+  buy.setAttribute("data-currency", FIL.currencyCode);
+  doc.main.appendChild(buy);
+
+  cart.mount(doc, null, {}, function () {}, function () {});
+  buy.click();
+
+  assert.equal(containsText(doc.getElementById("cart-bar"), "Le panier sera vide en changeant de page."), true);
+  var plus = doc.getElementById("cart-plus-0");
+  plus.click();
+  assert.equal(doc.activeElement, doc.getElementById("cart-plus-0"));
 });
 
 test("le modèle du bandeau cache un panier vide et désactive plus à 99", function () {
