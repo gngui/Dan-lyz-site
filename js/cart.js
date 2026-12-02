@@ -93,12 +93,68 @@
     return noun + " · " + formatPrice(cartCents(cart) / 100, currency);
   }
 
+  var PAY_FAIL = "Le paiement ne s'ouvre pas pour le moment.";
+  var PAY_ITEM = "Un article n'est plus disponible.";
+  var STORAGE_NOTE = "Le panier sera vide en changeant de page.";
+
+  function readCart(storage) {
+    try {
+      return { cart: parseCart(storage.getItem("danelyz.cart")), storageNote: false };
+    } catch (error) {
+      return { cart: emptyCart(), storageNote: true };
+    }
+  }
+
+  function writeCart(storage, cart) {
+    try {
+      storage.setItem("danelyz.cart", JSON.stringify(cart));
+      return false;
+    } catch (error) {
+      return true;
+    }
+  }
+
+  function barModel(stored, ui) {
+    if (!stored.lines.length) return { hidden: true };
+    return {
+      hidden: false,
+      summary: cartSummary(stored),
+      summaryLabel: ui.open ? "Fermer le panier" : "Voir le panier",
+      payLabel: ui.paying ? "Connexion…" : "Payer",
+      payBusy: ui.paying === true,
+      alert: ui.alert || "",
+      storageNote: ui.storageNote ? STORAGE_NOTE : "",
+      lines: stored.lines.map(function (line) {
+        return {
+          variantId: line.variantId,
+          title: line.title,
+          price: formatPrice(line.amount, line.currencyCode),
+          quantity: line.quantity,
+          plusDisabled: line.quantity >= 99
+        };
+      })
+    };
+  }
+
+  function paymentFollowUp(stored, result) {
+    var status = result && result.status;
+    return {
+      cart: stored,
+      assignUrl: status === "open" ? result.url : "",
+      alert: status === "unavailable-item" ? PAY_ITEM : (status === "open" || status === "busy" ? "" : PAY_FAIL)
+    };
+  }
+
   return {
     emptyCart: emptyCart,
     parseCart: parseCart,
     addItem: addItem,
     setQuantity: setQuantity,
     cartCents: cartCents,
-    cartSummary: cartSummary
+    cartSummary: cartSummary,
+    readCart: readCart,
+    writeCart: writeCart,
+    barModel: barModel,
+    paymentFollowUp: paymentFollowUp
   };
 });

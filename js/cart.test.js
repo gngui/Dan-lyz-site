@@ -70,3 +70,52 @@ test("une ligne incomplète est écartée et une autre devise est ignorée", fun
   assert.equal(usd.lines.length, 1);
   assert.equal(usd.lines[0].currencyCode, "EUR");
 });
+
+test("le stockage illisible ou refusé n'efface pas la mémoire de repli", function () {
+  var saved = cart.writeCart({
+    setItem: function () { throw new Error("refus"); }
+  }, cart.addItem(cart.emptyCart(), FIL));
+  assert.equal(saved, true);
+  var broken = cart.readCart({
+    getItem: function () { throw new Error("refus"); }
+  });
+  assert.equal(broken.storageNote, true);
+  assert.equal(broken.cart.lines.length, 0);
+  var memory = { value: "" };
+  var storage = {
+    getItem: function () { return memory.value; },
+    setItem: function (key, value) { memory.value = value; }
+  };
+  assert.equal(cart.writeCart(storage, cart.addItem(cart.emptyCart(), FIL)), false);
+  assert.equal(cart.readCart(storage).cart.lines[0].variantId, FIL.variantId);
+  assert.equal(storage.getItem("danelyz.cart").indexOf("danelyz.cart"), -1);
+});
+
+test("le modèle du bandeau cache un panier vide et désactive plus à 99", function () {
+  assert.equal(cart.barModel(cart.emptyCart(), { open: false, paying: false, alert: "", storageNote: false }).hidden, true);
+  var full = cart.addItem(cart.emptyCart(), Object.assign({}, FIL, { quantity: 99 }));
+  var model = cart.barModel(full, { open: true, paying: true, alert: "", storageNote: true });
+  assert.equal(model.hidden, false);
+  assert.equal(model.summary, "99 articles · 792,00 €");
+  assert.equal(model.summaryLabel, "Fermer le panier");
+  assert.equal(model.payLabel, "Connexion…");
+  assert.equal(model.payBusy, true);
+  assert.equal(model.lines[0].plusDisabled, true);
+  assert.equal(model.storageNote, "Le panier sera vide en changeant de page.");
+  assert.equal(cart.barModel(full, { open: false, paying: false, alert: "", storageNote: false }).summaryLabel, "Voir le panier");
+});
+
+test("le résultat du paiement ne vide pas le panier et ne garde pas l'adresse", function () {
+  var stored = cart.addItem(cart.emptyCart(), FIL);
+  var opened = cart.paymentFollowUp(stored, { status: "open", url: "https://checkout.shopify.com/pay" });
+  assert.equal(opened.cart, stored);
+  assert.equal(opened.assignUrl, "https://checkout.shopify.com/pay");
+  assert.equal(opened.alert, "");
+  var refused = cart.paymentFollowUp(stored, { status: "unavailable" });
+  assert.equal(refused.assignUrl, "");
+  assert.equal(refused.alert, "Le paiement ne s'ouvre pas pour le moment.");
+  var missing = cart.paymentFollowUp(stored, { status: "unavailable-item" });
+  assert.equal(missing.alert, "Un article n'est plus disponible.");
+  assert.equal(cart.paymentFollowUp(stored, { status: "busy" }).alert, "");
+  assert.equal(JSON.stringify(opened.cart).indexOf("checkout.shopify.com"), -1);
+});
