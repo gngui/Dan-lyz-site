@@ -1,2 +1,13 @@
 .worktrees/
 .superpowers/
+
+# Configuration locale et secrets
+js/shopify-config.js
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
