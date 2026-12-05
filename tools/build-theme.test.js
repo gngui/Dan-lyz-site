@@ -82,6 +82,27 @@ test("readToken refuse un jeton Admin ou mal formé", function () {
   assert.throws(function () { theme.readToken({ SHOPIFY_STOREFRONT_TOKEN: "abc" }, ""); }, /Jeton Storefront refusé\./);
 });
 
+test("expandCollectionShelves injecte la boucle Liquid", function () {
+  var html = [
+    '<div class="shop-block shelf" id="motifs" data-collection="broderie-motifs" data-rayon="broderie">',
+    "<h3>Motifs</h3>",
+    '<div class="pg"></div>',
+    "</div>"
+  ].join("");
+  var out = theme.expandCollectionShelves(html);
+  assert.equal(out.indexOf('data-collection="broderie-motifs"') > -1, true);
+  assert.equal(out.indexOf("{%- for product in collections['broderie-motifs'].products -%}") > -1, true);
+  assert.equal(out.indexOf('class="pcard"') > -1, true);
+  assert.equal(out.indexOf("{% render 'danelyz-price'") > -1, true);
+  assert.equal(out.indexOf("?rayon=broderie") > -1, true);
+});
+
+test("expandCollectionShelves refuse un handle invalide", function () {
+  assert.throws(function () {
+    theme.expandCollectionShelves('<div data-collection="Bad Handle"><div class="pg"></div></div>');
+  }, /collection/i);
+});
+
 function realFiles(change) {
   var sources = theme.readSources(ROOT);
   if (change) change(sources);
