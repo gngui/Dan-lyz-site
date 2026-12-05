@@ -318,15 +318,43 @@
     };
   }
 
-  function ficheUrl(handle, rayon) {
+  function ficheUrl(handle, rayon, urls) {
     if (!isValidHandle(handle)) throw new Error("invalid handle");
+    if (urls && urls.fiche) {
+      var themed = urls.fiche + handle;
+      if (knownRayon(rayon)) themed += "?rayon=" + rayon;
+      return themed;
+    }
     var url = "produit.html?handle=" + handle;
     if (knownRayon(rayon)) url += "&rayon=" + rayon;
     return url;
   }
 
-  function rayonHref(rayon) {
+  function rayonHref(rayon, urls) {
+    if (urls && urls.rayons) {
+      if (knownRayon(rayon) && typeof urls.rayons[rayon] === "string") return urls.rayons[rayon];
+      return urls.home || "/";
+    }
     return knownRayon(rayon) ? RAYONS[rayon] : "index.html";
+  }
+
+  function handleFromPath(pathname) {
+    var path = typeof pathname === "string" ? pathname : "";
+    var marker = "/products/";
+    var at = path.lastIndexOf(marker);
+    if (at === -1) return null;
+    var segment = path.slice(at + marker.length).split("/")[0];
+    return isValidHandle(segment) ? segment : null;
+  }
+
+  function parseFicheLocation(loc) {
+    var search = loc && typeof loc.search === "string" ? loc.search : "";
+    var parsed = parseFicheQuery(search);
+    var raw = search.charAt(0) === "?" ? search.slice(1) : search;
+    if (!parsed.handle && !new URLSearchParams(raw).has("handle")) {
+      parsed.handle = handleFromPath(loc && loc.pathname);
+    }
+    return parsed;
   }
 
   function applyCard(card, product) {
@@ -379,7 +407,7 @@
     cards.forEach(function (card) {
       var handle = card.getAttribute("data-handle");
       var rayon = card.getAttribute("data-rayon");
-      if (isValidHandle(handle)) card.setAttribute("href", ficheUrl(handle, rayon));
+      if (isValidHandle(handle)) card.setAttribute("href", ficheUrl(handle, rayon, config.urls));
     });
     if (!config.myshopifyDomain || !config.storefrontToken) return Promise.resolve();
     var handles = [];
@@ -443,13 +471,13 @@
 
   function loadFiche(doc, loc, config, fetchImpl, delayMs) {
     if (delayMs === undefined) delayMs = 1000;
-    var parsed = parseFicheQuery(loc && loc.search ? loc.search : "");
+    var parsed = parseFicheLocation(loc);
     var fiche = doc.getElementById("fiche");
     var back = doc.getElementById("back");
     var missing = doc.getElementById("missing");
     var failed = doc.getElementById("price-fail");
     var buy = doc.getElementById("buy");
-    if (back) back.setAttribute("href", rayonHref(parsed.rayon));
+    if (back) back.setAttribute("href", rayonHref(parsed.rayon, config.urls));
     if (!parsed.handle) {
       showExhausted(doc);
       return Promise.resolve();
@@ -498,6 +526,7 @@
     applyProduct: applyProduct,
     loadCatalog: loadCatalog,
     parseFicheQuery: parseFicheQuery,
+    parseFicheLocation: parseFicheLocation,
     ficheUrl: ficheUrl,
     rayonHref: rayonHref,
     applyCard: applyCard,

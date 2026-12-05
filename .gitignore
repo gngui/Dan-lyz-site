@@ -1,5 +1,6 @@
 .worktrees/
 .superpowers/
+theme/
 
 # Configuration locale et secrets
 js/shopify-config.js

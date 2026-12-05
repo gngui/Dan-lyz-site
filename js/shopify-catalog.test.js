@@ -810,3 +810,133 @@ test("loadFiche marque épuisé un article absent", async function () {
   assert.equal(nodes.buy.hidden, true);
   assert.equal(nodes.fiche.getAttribute("aria-busy"), "false");
 });
+
+var THEME_URLS = {
+  home: "/",
+  fiche: "/products/",
+  rayons: {
+    couture: "/pages/couture",
+    broderie: "/pages/broderie",
+    patronage: "/pages/patronage",
+    maison: "/pages/maison"
+  }
+};
+
+test("ficheUrl et rayonHref suivent les adresses du thème", function () {
+  assert.equal(shop.ficheUrl("elna-experience-530", "couture", THEME_URLS), "/products/elna-experience-530?rayon=couture");
+  assert.equal(shop.ficheUrl("kit-coupe-dor", "atelier", THEME_URLS), "/products/kit-coupe-dor");
+  assert.throws(function () { shop.ficheUrl("../admin", "couture", THEME_URLS); });
+  assert.equal(shop.rayonHref("broderie", THEME_URLS), "/pages/broderie");
+  assert.equal(shop.rayonHref("atelier", THEME_URLS), "/");
+  assert.equal(shop.rayonHref(null, THEME_URLS), "/");
+});
+
+test("parseFicheLocation lit l'identifiant dans le chemin du thème", function () {
+  assert.deepEqual(
+    shop.parseFicheLocation({ search: "?rayon=couture", pathname: "/products/kit-coupe-d-or" }),
+    { handle: "kit-coupe-d-or", rayon: "couture" }
+  );
+  assert.deepEqual(
+    shop.parseFicheLocation({ search: "", pathname: "/collections/broderie/products/non-tisse" }),
+    { handle: "non-tisse", rayon: null }
+  );
+  assert.deepEqual(
+    shop.parseFicheLocation({ search: "", pathname: "/products/Pas-Valide" }),
+    { handle: null, rayon: null }
+  );
+  assert.deepEqual(
+    shop.parseFicheLocation({ search: "?handle=../admin", pathname: "/products/kit-coupe-d-or" }),
+    { handle: null, rayon: null }
+  );
+  assert.deepEqual(
+    shop.parseFicheLocation({ search: "?handle=kit-coupe-dor&rayon=patronage" }),
+    { handle: "kit-coupe-dor", rayon: "patronage" }
+  );
+});
+
+test("loadRayon écrit les adresses du thème sur les cartes", async function () {
+  function card() {
+    var link = el("a", "pcard");
+    link.setAttribute("data-handle", "non-tisse");
+    link.setAttribute("data-rayon", "broderie");
+    return link;
+  }
+  var themed = card();
+  var local = card();
+  var offline = { myshopifyDomain: "", publicDomain: "danelyz.com", storefrontToken: "", apiVersion: "2026-10" };
+  await shop.loadRayon(
+    { querySelectorAll: function () { return [themed]; } },
+    Object.assign({}, offline, { urls: THEME_URLS }),
+    function () { return Promise.reject(new Error("ne pas appeler")); },
+    0
+  );
+  await shop.loadRayon(
+    { querySelectorAll: function () { return [local]; } },
+    offline,
+    function () { return Promise.reject(new Error("ne pas appeler")); },
+    0
+  );
+  assert.equal(themed.getAttribute("href"), "/products/non-tisse?rayon=broderie");
+  assert.equal(local.getAttribute("href"), "produit.html?handle=non-tisse&rayon=broderie");
+});
+
+test("loadFiche lit le chemin du thème et règle Retour", async function () {
+  var nodes = {};
+  ["fiche", "back", "fiche-title", "fiche-text", "fiche-price", "fiche-stock", "fiche-img", "price-fail", "buy", "missing"].forEach(function (id) {
+    nodes[id] = el("div", "");
+  });
+  var doc = { title: "", getElementById: function (id) { return nodes[id] || null; } };
+  var seen = {};
+  await shop.loadFiche(
+    doc,
+    { search: "?rayon=patronage", pathname: "/products/kit-coupe-d-or" },
+    Object.assign({}, LIVE_CONFIG, { urls: THEME_URLS }),
+    function (url, options) {
+      seen = JSON.parse(options.body);
+      return Promise.resolve({
+        ok: true,
+        json: function () {
+          return Promise.resolve({
+            data: {
+              product: {
+                handle: "kit-coupe-d-or",
+                title: "Kit Coupe d'Or",
+                description: "Méthode",
+                featuredImage: null,
+                variants: { edges: [{ node: { id: "gid://shopify/ProductVariant/7", availableForSale: true, price: { amount: "190.00", currencyCode: "EUR" } } }] }
+              }
+            }
+          });
+        }
+      });
+    },
+    0
+  );
+  assert.equal(seen.variables.handle, "kit-coupe-d-or");
+  assert.equal(nodes.back.getAttribute("href"), "/pages/patronage");
+  assert.equal(nodes["fiche-title"].textContent, "Kit Coupe d'Or");
+  assert.equal(nodes.buy.hidden, false);
+});
+
+test("un chemin du thème invalide montre Article épuisé", async function () {
+  var nodes = {};
+  ["fiche", "back", "missing", "price-fail", "buy", "fiche-title", "fiche-price", "fiche-stock", "fiche-text"].forEach(function (id) {
+    nodes[id] = el(id === "fiche-stock" ? "p" : "div", id === "fiche-stock" ? "stock" : "");
+  });
+  var calls = 0;
+  var doc = { getElementById: function (id) { return nodes[id] || null; } };
+  await shop.loadFiche(
+    doc,
+    { search: "", pathname: "/products/Pas-Valide" },
+    Object.assign({}, LIVE_CONFIG, { urls: THEME_URLS }),
+    function () {
+      calls += 1;
+      return Promise.reject(new Error("ne pas appeler"));
+    },
+    0
+  );
+  assert.equal(calls, 0);
+  assert.equal(nodes["fiche-stock"].textContent, "Article épuisé");
+  assert.equal(nodes.buy.hidden, true);
+  assert.equal(nodes.back.getAttribute("href"), "/");
+});
