@@ -202,6 +202,9 @@ function el(tag, classValue) {
     get: function () { return node.children[0] || null; }
   });
   node.disabled = false;
+  Object.defineProperty(node, "childNodes", {
+    get: function () { return node.children; }
+  });
   node.setAttribute = function (name, value) { node.attrs[name] = String(value); };
   node.getAttribute = function (name) {
     return Object.prototype.hasOwnProperty.call(node.attrs, name) ? node.attrs[name] : null;
@@ -264,6 +267,8 @@ function matches(node, selector) {
   if (selector === ".t") return node.className === "t";
   if (selector === ".buyline") return node.className === "buyline";
   if (selector === ".stock") return node.className === "stock";
+  if (selector === ".pg") return node.className === "pg";
+  if (selector === "b") return node.tag === "b";
   return false;
 }
 
@@ -719,63 +724,33 @@ test("loadFiche en stock propose l'ajout sans ouvrir le paiement", async functio
   assert.equal(nodes["fiche-stock"].className, "stock in");
 });
 
-test("les cartes des rayons portent l'identifiant produit Shopify", function () {
+test("chaque page rayon porte les collections prévues", function () {
   var pages = {
     "couture.html": [
-      "machine-a-coudre-elna-exp-530",
-      "surjeteuse-admire-1000-pfaff",
-      "couteau-rotatif-gris-45mm",
-      "ciseaux-cranteur",
-      "couteau-rotatif",
-      "ciseaux-de-coupe-18-cm",
-      "boite-a-epingles-aimantee-rose",
-      "boite-epingle-aimant",
-      "epingles-a-piquer-laiton-105",
-      "epingles-tetes-de-verres-0-60x30mm",
-      "epingles-acier-trempe-n-6",
-      "trousse-de-couture",
-      "bobinneur-canette-pfaff",
-      "carbone-couture-burda-patron",
-      "aiguilles-a-coudre-longues-n-9",
-      "cordon-elastic-2-5mm-gris",
-      "mannequin-de-couture-s",
-      "mannequin-de-couture-m"
+      "couture-machines",
+      "couture-coupe",
+      "couture-epingles",
+      "couture-mercerie",
+      "couture-mannequins"
     ],
     "broderie.html": [
-      "coffret-fils-a-broder-18",
-      "fils-de-canette",
-      "coffret-fils-a-broder-8",
-      "fils-a-broder-5000m",
-      "fils-a-broder-1000m",
-      "fil-isacor-1000-m-2520-fuschia",
-      "lot-de-10-aiguilles-n-70-pour-machine",
-      "lot-daiguilles-a-broder",
-      "lot-de-5-aiguilles-a-broder-madeira-n-75",
-      "ciseaux-a-broder-applique",
-      "ciseaux-de-broderie-incurve",
-      "ciseaux-de-broderie-petit-format",
-      "non-tisse",
-      "avalon-fin",
-      "avalon-strong",
-      "5-motifs-a-broder"
+      "broderie-fils",
+      "broderie-aiguilles",
+      "broderie-ciseaux",
+      "broderie-stabilisateurs",
+      "broderie-motifs"
     ],
-    "patronage.html": ["kit-coupe-d-or"],
-    "maison.html": [
-      "presse-a-repasser-vapeur-sp8000-de-domena",
-      "turbine-a-glaces-avec-compresseur-domo-do9066i-acier-inoxidable",
-      "extracteur-de-jus-design-savourez-la-fraicheur-avec-style"
-    ]
+    "patronage.html": ["patronage"],
+    "maison.html": ["maison"]
   };
   Object.keys(pages).forEach(function (page) {
     var html = fs.readFileSync(page, "utf8");
     var found = [];
-    var re = /data-handle="([^"]+)"/g;
+    var re = /data-collection="([^"]+)"/g;
     var match;
     while ((match = re.exec(html))) found.push(match[1]);
     assert.deepEqual(found, pages[page], page);
-    pages[page].forEach(function (handle) {
-      assert.equal(html.indexOf("handle=" + handle + "&amp;") > -1, true, page + " " + handle);
-    });
+    assert.equal(html.indexOf('data-handle="'), -1, page + " sans data-handle produit");
   });
 });
 
@@ -1011,12 +986,138 @@ test("un chemin du thème invalide montre Article épuisé", async function () {
   assert.equal(nodes.back.getAttribute("href"), "/");
 });
 
-test("les rayons HTML exposent article pcard et pcard-add", function () {
-  var path = require("path");
-  ["couture.html", "broderie.html", "patronage.html", "maison.html"].forEach(function (name) {
-    var html = fs.readFileSync(path.join(__dirname, "..", name), "utf8");
-    assert.equal(html.indexOf('<a class="pcard"') === -1, true);
-    assert.equal(html.indexOf('class="pcard"') !== -1, true);
-    assert.equal(html.indexOf("data-add-cart") !== -1, true);
-  });
+
+test("buildCard pose photo, titre, prix, stock, lien et bouton panier", function () {
+  var doc = {
+    createElement: function (tag) { return el(tag, ""); }
+  };
+  var product = {
+    handle: "non-tisse",
+    title: "NON TISSE",
+    imageUrl: "https://cdn.example/n.png",
+    imageAlt: "Non-tissé",
+    variants: [{ id: "gid://shopify/ProductVariant/1", availableForSale: true, price: { amount: "18.00", currencyCode: "EUR" } }]
+  };
+  var card = shop.buildCard(doc, product, "broderie", undefined);
+  assert.equal(card.className, "pcard");
+  assert.equal(card.getAttribute("data-handle"), "non-tisse");
+  assert.equal(card.getAttribute("data-rayon"), "broderie");
+  assert.equal(card.querySelector(".pcard-link").getAttribute("href"), "produit.html?handle=non-tisse&rayon=broderie");
+  assert.equal(card.querySelector("img").src, "https://cdn.example/n.png");
+  assert.equal(card.querySelector("b").textContent, "NON TISSE");
+  assert.equal(card.querySelector(".pr").textContent, "18,00 €");
+  assert.equal(card.querySelector(".stock").textContent, "En stock");
+  var add = card.querySelector("[data-add-cart]");
+  assert.equal(!!add, true);
+  assert.equal(add.getAttribute("data-variant-id"), "gid://shopify/ProductVariant/1");
+  assert.equal(add.disabled, false);
+});
+
+test("buildCard sans variant dispo affiche Épuisé", function () {
+  var doc = { createElement: function (tag) { return el(tag, ""); } };
+  var product = {
+    handle: "mannequin-de-couture-s",
+    title: "Mannequin S",
+    variants: [{ id: "gid://shopify/ProductVariant/2", availableForSale: false, price: { amount: "250.00", currencyCode: "EUR" } }]
+  };
+  var card = shop.buildCard(doc, product, "couture", undefined);
+  assert.equal(card.querySelector(".stock").textContent, "Épuisé");
+  assert.equal(card.querySelector(".pr").textContent, "250,00 €");
+  assert.equal(card.querySelector("[data-add-cart]").disabled, true);
+});
+
+test("lookupCollections et nodesForCollections lisent plusieurs collections", function () {
+  var req = shop.lookupCollections(["broderie-fils", "broderie-motifs"]);
+  assert.equal(req.query.indexOf('c0: collection(handle: "broderie-fils")') > -1, true);
+  assert.equal(req.query.indexOf('c1: collection(handle: "broderie-motifs")') > -1, true);
+  var nodes = shop.nodesForCollections({
+    c0: {
+      handle: "broderie-fils",
+      products: {
+        edges: [{
+          node: {
+            handle: "fils-de-canette",
+            title: "Bobbinfil",
+            description: "",
+            featuredImage: null,
+            variants: { edges: [{ node: { id: "gid://shopify/ProductVariant/9", availableForSale: true, price: { amount: "25.90", currencyCode: "EUR" } } }] }
+          }
+        }]
+      }
+    },
+    c1: null
+  }, ["broderie-fils", "broderie-motifs"]);
+  assert.equal(nodes.length, 2);
+  assert.equal(nodes[0].handle, "broderie-fils");
+  assert.equal(nodes[0].products.length, 1);
+  assert.equal(nodes[0].products[0].title, "Bobbinfil");
+  assert.equal(nodes[1].handle, "broderie-motifs");
+  assert.equal(nodes[1].products.length, 0);
+});
+
+test("fillCollectionShelf ignore une grille déjà remplie", function () {
+  var existing = el("article", "pcard");
+  var pg = el("div", "pg");
+  pg.appendChild(existing);
+  var shelf = el("div", "shelf");
+  shelf.setAttribute("data-collection", "broderie-motifs");
+  shelf.setAttribute("data-rayon", "broderie");
+  shelf.appendChild(pg);
+  shop.fillCollectionShelf(shelf, [{
+    handle: "test",
+    title: "TEST",
+    variants: [{ id: "gid://shopify/ProductVariant/3", availableForSale: true, price: { amount: "1.00", currencyCode: "EUR" } }]
+  }], undefined);
+  assert.equal(pg.childNodes.length, 1);
+  assert.equal(pg.firstChild, existing);
+});
+
+test("loadRayon remplit les étagères data-collection vides", async function () {
+  var pg = el("div", "pg");
+  var shelf = el("div", "shelf");
+  shelf.setAttribute("data-collection", "broderie-motifs");
+  shelf.setAttribute("data-rayon", "broderie");
+  shelf.appendChild(pg);
+  var doc = {
+    querySelectorAll: function (sel) {
+      if (sel === "[data-handle]") return [];
+      if (sel === "[data-collection]") return [shelf];
+      return [];
+    },
+    createElement: function (tag) { return el(tag, ""); }
+  };
+  shelf.ownerDocument = doc;
+  pg.ownerDocument = doc;
+  await shop.loadRayon(doc, LIVE_CONFIG, function (url, options) {
+    var body = JSON.parse(options.body);
+    assert.equal(body.query.indexOf("collection(handle:") > -1, true);
+    return Promise.resolve({
+      ok: true,
+      json: function () {
+        return Promise.resolve({
+          data: {
+            c0: {
+              handle: "broderie-motifs",
+              products: {
+                edges: [{
+                  node: {
+                    handle: "test",
+                    title: "TEST",
+                    description: "",
+                    featuredImage: { url: "https://cdn.example/t.png", altText: "TEST" },
+                    variants: { edges: [{ node: { id: "gid://shopify/ProductVariant/4", availableForSale: true, price: { amount: "8.00", currencyCode: "EUR" } } }] }
+                  }
+                }]
+              }
+            }
+          }
+        });
+      }
+    });
+  }, 0);
+  assert.equal(pg.childNodes.length, 1);
+  assert.equal(pg.firstChild.getAttribute("data-handle"), "test");
+  assert.equal(pg.firstChild.querySelector("b").textContent, "TEST");
+  assert.equal(pg.firstChild.querySelector(".pr").textContent, "8,00 €");
+  assert.equal(!!pg.firstChild.querySelector("[data-add-cart]"), true);
 });

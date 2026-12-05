@@ -82,6 +82,27 @@ test("readToken refuse un jeton Admin ou mal formé", function () {
   assert.throws(function () { theme.readToken({ SHOPIFY_STOREFRONT_TOKEN: "abc" }, ""); }, /Jeton Storefront refusé\./);
 });
 
+test("expandCollectionShelves injecte la boucle Liquid", function () {
+  var html = [
+    '<div class="shop-block shelf" id="motifs" data-collection="broderie-motifs" data-rayon="broderie">',
+    "<h3>Motifs</h3>",
+    '<div class="pg"></div>',
+    "</div>"
+  ].join("");
+  var out = theme.expandCollectionShelves(html);
+  assert.equal(out.indexOf('data-collection="broderie-motifs"') > -1, true);
+  assert.equal(out.indexOf("{%- for product in collections['broderie-motifs'].products -%}") > -1, true);
+  assert.equal(out.indexOf('class="pcard"') > -1, true);
+  assert.equal(out.indexOf("{% render 'danelyz-price'") > -1, true);
+  assert.equal(out.indexOf("?rayon=broderie") > -1, true);
+});
+
+test("expandCollectionShelves refuse un handle invalide", function () {
+  assert.throws(function () {
+    theme.expandCollectionShelves('<div data-collection="Bad Handle"><div class="pg"></div></div>');
+  }, /collection/i);
+});
+
 function realFiles(change) {
   var sources = theme.readSources(ROOT);
   if (change) change(sources);
@@ -178,8 +199,12 @@ test("les pages et la fiche reprennent le contenu local", function () {
   var files = realFiles();
   assert.equal(files["templates/index.liquid"].indexOf("Votre passion, notre expertise.") > -1, true);
   assert.equal(files["templates/index.liquid"].indexOf('"@type": "LocalBusiness"') > -1, true);
-  assert.equal(files["snippets/page-couture.liquid"].indexOf('data-handle="machine-a-coudre-elna-exp-530"') > -1, true);
-  assert.equal(files["snippets/page-couture.liquid"].indexOf('href="/products/machine-a-coudre-elna-exp-530?rayon=couture"') > -1, true);
+  assert.equal(files["snippets/page-couture.liquid"].indexOf('data-collection="couture-machines"') > -1, true);
+  assert.equal(files["snippets/page-couture.liquid"].indexOf("collections['couture-machines'].products") > -1, true);
+  assert.equal(files["snippets/page-couture.liquid"].indexOf("?rayon=couture") > -1, true);
+  assert.equal(files["snippets/page-broderie.liquid"].indexOf("collections['broderie-motifs'].products") > -1, true);
+  assert.equal(files["snippets/page-maison.liquid"].indexOf("collections['maison'].products") > -1, true);
+  assert.equal(files["snippets/page-patronage.liquid"].indexOf("collections['patronage'].products") > -1, true);
   assert.equal(files["templates/page.liquid"].indexOf("{% render 'page-broderie-facon' %}") > -1, true);
   var product = files["templates/product.liquid"];
   assert.equal(product.indexOf('<article id="fiche" class="fiche" aria-busy="false">') > -1, true);

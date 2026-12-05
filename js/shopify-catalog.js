@@ -67,7 +67,101 @@
   }
 
   var PRODUCT_FIELDS = "handle title description featuredImage { url altText } variants(first: 20) { edges { node { id availableForSale price { amount currencyCode } } } }";
+  var COLLECTION_PRODUCT_FIELDS = "handle title description featuredImage { url altText } variants(first: 20) { edges { node { id availableForSale price { amount currencyCode } } } }";
   var PRODUCT_BY_HANDLE_QUERY = "query ProductByHandle($handle: String!) { product(handle: $handle) { " + PRODUCT_FIELDS + " } }";
+
+  function lookupCollections(handles) {
+    var selections = handles.map(function (handle, index) {
+      return "c" + index + ": collection(handle: \"" + handle + "\") { handle products(first: 50) { edges { node { " + COLLECTION_PRODUCT_FIELDS + " } } } }";
+    });
+    return { query: "query CollectionsByHandle { " + selections.join(" ") + " }", variables: {} };
+  }
+
+  function nodesForCollections(data, handles) {
+    return handles.map(function (handle, index) {
+      var node = data && data["c" + index];
+      if (!node || node.handle !== handle) return { handle: handle, products: [] };
+      var edges = node.products && node.products.edges ? node.products.edges : [];
+      return {
+        handle: handle,
+        products: edges.map(function (edge) { return normalizeProduct(edge.node); })
+      };
+    });
+  }
+
+  var CARD_CART_SVG = '<path d="M6 6h15l-1.5 9h-12z"/><circle cx="9" cy="20" r="1.2" fill="currentColor" stroke="none"/><circle cx="18" cy="20" r="1.2" fill="currentColor" stroke="none"/><path d="M6 6L5 3H2"/>';
+
+  function buildCard(doc, product, rayon, urls) {
+    var card = doc.createElement("article");
+    card.className = "pcard";
+    card.setAttribute("data-handle", product.handle);
+    if (rayon) card.setAttribute("data-rayon", rayon);
+    var link = doc.createElement("a");
+    link.className = "pcard-link";
+    link.setAttribute("href", ficheUrl(product.handle, rayon, urls));
+    if (typeof product.imageUrl === "string" && product.imageUrl.indexOf("https://") === 0) {
+      var img = doc.createElement("img");
+      img.src = product.imageUrl;
+      img.alt = product.imageAlt || product.title;
+      img.loading = "lazy";
+      link.appendChild(img);
+    }
+    var wrap = doc.createElement("span");
+    wrap.className = "t";
+    var title = doc.createElement("b");
+    title.textContent = product.title;
+    wrap.appendChild(title);
+    var price = doc.createElement("span");
+    price.className = "pr";
+    var stock = doc.createElement("span");
+    stock.className = "stock";
+    var variant = pickVariant(product.variants);
+    var shown = variant || (product.variants && product.variants[0]);
+    if (shown && shown.price) price.textContent = formatPrice(shown.price.amount, shown.price.currencyCode);
+    stock.textContent = variant ? "En stock" : "Épuisé";
+    wrap.appendChild(price);
+    wrap.appendChild(stock);
+    link.appendChild(wrap);
+    card.appendChild(link);
+    var add = doc.createElement("button");
+    add.type = "button";
+    add.className = "pcard-add";
+    add.setAttribute("data-add-cart", "");
+    add.setAttribute("data-handle", product.handle);
+    add.setAttribute("data-title", product.title);
+    if (variant) {
+      add.disabled = false;
+      add.setAttribute("data-variant-id", variant.id);
+      add.setAttribute("data-amount", variant.price.amount);
+      add.setAttribute("data-currency", variant.price.currencyCode);
+      add.setAttribute("aria-label", "Ajouter " + product.title + " au panier");
+    } else {
+      add.disabled = true;
+      add.setAttribute("aria-disabled", "true");
+      add.setAttribute("aria-label", product.title + " indisponible");
+    }
+    var svg = doc.createElement("svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "1.8");
+    svg.setAttribute("aria-hidden", "true");
+    if (typeof svg.innerHTML !== "undefined") svg.innerHTML = CARD_CART_SVG;
+    add.appendChild(svg);
+    card.appendChild(add);
+    return card;
+  }
+
+  function fillCollectionShelf(shelf, products, urls) {
+    var pg = shelf.querySelector(".pg");
+    if (!pg || pg.childNodes.length) return;
+    var doc = shelf.ownerDocument;
+    if (!doc || typeof doc.createElement !== "function") return;
+    var rayon = shelf.getAttribute("data-rayon");
+    products.forEach(function (product) {
+      pg.appendChild(buildCard(doc, product, rayon, urls));
+    });
+  }
 
   function lookupByHandles(handles) {
     if (handles.length === 1) {
@@ -430,29 +524,58 @@
       var link = card.querySelector(".pcard-link") || card;
       if (isValidHandle(handle)) link.setAttribute("href", ficheUrl(handle, rayon, config.urls));
     });
+    var shelves = Array.prototype.slice.call(doc.querySelectorAll("[data-collection]"));
     if (!config.myshopifyDomain || !config.storefrontToken) return Promise.resolve();
+
     var handles = [];
     cards.forEach(function (card) {
       var handle = card.getAttribute("data-handle");
       if (isValidHandle(handle)) handles.push(handle);
     });
-    if (!handles.length) return Promise.resolve();
-    var request = lookupByHandles(handles);
-    return withRetries(function () {
-      return storefront(config, request.query, request.variables, fetchImpl);
-    }, 3, delayMs).then(function (data) {
-      var byHandle = {};
-      nodesForHandles(data, handles).forEach(function (node) {
-        var product = normalizeProduct(node);
-        byHandle[product.handle] = product;
-      });
-      cards.forEach(function (card) {
-        var product = byHandle[card.getAttribute("data-handle")];
-        if (product) applyCard(card, product);
-      });
-    }).catch(function () {
-      return undefined;
+    var collectionHandles = [];
+    shelves.forEach(function (shelf) {
+      var handle = shelf.getAttribute("data-collection");
+      if (isValidHandle(handle)) collectionHandles.push(handle);
     });
+
+    var chain = Promise.resolve();
+    if (handles.length) {
+      var request = lookupByHandles(handles);
+      chain = chain.then(function () {
+        return withRetries(function () {
+          return storefront(config, request.query, request.variables, fetchImpl);
+        }, 3, delayMs);
+      }).then(function (data) {
+        var byHandle = {};
+        nodesForHandles(data, handles).forEach(function (node) {
+          var product = normalizeProduct(node);
+          byHandle[product.handle] = product;
+        });
+        cards.forEach(function (card) {
+          var product = byHandle[card.getAttribute("data-handle")];
+          if (product) applyCard(card, product);
+        });
+      }).catch(function () { return undefined; });
+    }
+    if (collectionHandles.length) {
+      var collReq = lookupCollections(collectionHandles);
+      chain = chain.then(function () {
+        return withRetries(function () {
+          return storefront(config, collReq.query, collReq.variables, fetchImpl);
+        }, 3, delayMs);
+      }).then(function (data) {
+        var byCollection = {};
+        nodesForCollections(data, collectionHandles).forEach(function (entry) {
+          byCollection[entry.handle] = entry.products;
+        });
+        shelves.forEach(function (shelf) {
+          var handle = shelf.getAttribute("data-collection");
+          var products = byCollection[handle] || [];
+          fillCollectionShelf(shelf, products, config.urls);
+        });
+      }).catch(function () { return undefined; });
+    }
+    return chain;
   }
 
   function fillFiche(doc, product, config, fetchImpl, delayMs) {
@@ -554,6 +677,10 @@
     ficheUrl: ficheUrl,
     rayonHref: rayonHref,
     applyCard: applyCard,
+    buildCard: buildCard,
+    lookupCollections: lookupCollections,
+    nodesForCollections: nodesForCollections,
+    fillCollectionShelf: fillCollectionShelf,
     loadRayon: loadRayon,
     loadFiche: loadFiche,
     PRODUCT_BY_HANDLE_QUERY: PRODUCT_BY_HANDLE_QUERY,

@@ -150,7 +150,8 @@ function swap(html, from, to, label) {
 }
 
 function mainOf(name, html, assets) {
-  return rewriteHtml(between(html, '<main id="contenu">', "</main>", name), assets).trim() + "\n";
+  var inner = between(html, '<main id="contenu">', "</main>", name);
+  return expandCollectionShelves(rewriteHtml(inner, assets)).trim() + "\n";
 }
 
 function headSnippet(sources, assets) {
@@ -276,6 +277,45 @@ var NOT_FOUND_TEMPLATE = [
   ""
 ].join("\n");
 
+var COLLECTION_CARD = [
+  "        {%- assign v = product.selected_or_first_available_variant -%}",
+  '        <article class="pcard" data-handle="{{ product.handle }}">',
+  '          <a class="pcard-link" href="/products/{{ product.handle }}{{ rayon_qs }}">',
+  "          {%- if product.featured_image -%}",
+  '          <img src="{{ product.featured_image | image_url: width: 600 }}" alt="{{ product.featured_image.alt | default: product.title | escape }}" loading="lazy">',
+  "          {%- endif -%}",
+  '          <span class="t"><b>{{ product.title | escape }}</b><span class="pr">{% render \'danelyz-price\', cents: v.price %}</span><span class="stock">{% if product.available %}En stock{% else %}Épuisé{% endif %}</span></span>',
+  "          </a>",
+  '          <button type="button" class="pcard-add" data-add-cart{% unless product.available %} disabled aria-disabled="true"{% endunless %} aria-label="{% if product.available %}Ajouter {{ product.title | escape }} au panier{% else %}{{ product.title | escape }} indisponible{% endif %}">',
+  '            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 6h15l-1.5 9h-12z"/><circle cx="9" cy="20" r="1.2" fill="currentColor" stroke="none"/><circle cx="18" cy="20" r="1.2" fill="currentColor" stroke="none"/><path d="M6 6L5 3H2"/></svg>',
+  "          </button>",
+  "        </article>"
+].join("\n");
+
+function collectionLoop(handle, rayon) {
+  if (!HANDLE.test(handle)) throw new Error("Handle de collection refusé : " + handle);
+  var rayonQs = rayon && /^[a-z-]+$/.test(rayon) ? "?rayon=" + rayon : "";
+  return [
+    "        {%- assign rayon_qs = '" + rayonQs + "' -%}",
+    "        {%- for product in collections['" + handle + "'].products -%}",
+    COLLECTION_CARD,
+    "        {%- endfor -%}"
+  ].join("\n");
+}
+
+function expandCollectionShelves(html) {
+  return html.replace(
+    /(<[^>]*\bdata-collection="([^"]+)"[^>]*>)([\s\S]*?)(<div class="pg[^"]*"><\/div>)/g,
+    function (whole, open, handle, middle, pg) {
+      var rayonMatch = /\bdata-rayon="([^"]+)"/.exec(open + middle);
+      var rayon = rayonMatch ? rayonMatch[1] : "";
+      var classMatch = /class="(pg[^"]*)"/.exec(pg);
+      var pgClass = classMatch ? classMatch[1] : "pg";
+      return open + middle + '<div class="' + pgClass + '">\n' + collectionLoop(handle, rayon) + "\n      </div>";
+    }
+  );
+}
+
 var COLLECTION_TEMPLATE = [
   '<section class="alt dept page-top">',
   '  <div class="wrap">',
@@ -285,19 +325,9 @@ var COLLECTION_TEMPLATE = [
   "    {%- paginate collection.products by 50 -%}",
   '    <div class="shop-block shelf">',
   '      <div class="pg">',
+  "        {%- assign rayon_qs = '' -%}",
   "        {%- for product in collection.products -%}",
-  "        {%- assign v = product.selected_or_first_available_variant -%}",
-  '        <article class="pcard" data-handle="{{ product.handle }}">',
-  '          <a class="pcard-link" href="/products/{{ product.handle }}">',
-  "          {%- if product.featured_image -%}",
-  '          <img src="{{ product.featured_image | image_url: width: 600 }}" alt="{{ product.featured_image.alt | default: product.title | escape }}" loading="lazy">',
-  "          {%- endif -%}",
-  '          <span class="t"><b>{{ product.title | escape }}</b><span class="pr">{% render \'danelyz-price\', cents: v.price %}</span><span class="stock">{% if product.available %}En stock{% else %}Épuisé{% endif %}</span></span>',
-  "          </a>",
-  '          <button type="button" class="pcard-add" data-add-cart disabled aria-label="Ajouter au panier">',
-  '            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 6h15l-1.5 9h-12z"/><circle cx="9" cy="20" r="1.2" fill="currentColor" stroke="none"/><circle cx="18" cy="20" r="1.2" fill="currentColor" stroke="none"/><path d="M6 6L5 3H2"/></svg>',
-  "          </button>",
-  "        </article>",
+  COLLECTION_CARD,
   "        {%- endfor -%}",
   "      </div>",
   "    </div>",
@@ -497,6 +527,7 @@ module.exports = {
   readToken: readToken,
   readSources: readSources,
   listImages: listImages,
+  expandCollectionShelves: expandCollectionShelves,
   themeFiles: themeFiles,
   build: build
 };
