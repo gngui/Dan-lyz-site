@@ -1,0 +1,21 @@
+<section class="page-top">
+  <div class="wrap" style="max-width:28rem">
+    <h1>Connexion</h1>
+    {% form 'customer_login' %}
+      {% if form.errors %}<p role="alert">{{ form.errors | default_errors }}</p>{% endif %}
+      <p><label>E-mail <input type="email" name="customer[email]" autocomplete="email" required></label></p>
+      <p><label>Mot de passe <input type="password" name="customer[password]" autocomplete="current-password" required></label></p>
+      <p><button class="btn btn-teal" type="submit">Se connecter</button></p>
+    {% endform %}
+    <p><a href="/account/register">Créer un compte</a> · <a href="#recover">Mot de passe oublié</a></p>
+    <div id="recover">
+      <h2>Mot de passe oublié</h2>
+      {% form 'recover_customer_password' %}
+        {% if form.errors %}<p role="alert">{{ form.errors | default_errors }}</p>{% endif %}
+        {% if form.posted_successfully %}<p role="status">Un e-mail de réinitialisation a été envoyé.</p>{% endif %}
+        <p><label>E-mail <input type="email" name="email" autocomplete="email" required></label></p>
+        <p><button class="btn btn-ghost" type="submit">Envoyer le lien</button></p>
+      {% endform %}
+    </div>
+  </div>
+</section>

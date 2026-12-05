@@ -647,6 +647,8 @@ test("loadFiche en stock propose l'ajout sans ouvrir le paiement", async functio
   assert.equal(nodes.buy.getAttribute("data-variant-id"), "gid://shopify/ProductVariant/7");
   assert.equal(nodes.buy.getAttribute("data-amount"), "190.00");
   assert.equal(nodes.buy.listeners.click, undefined);
+  assert.equal(nodes["fiche-stock"].textContent, "En stock");
+  assert.equal(nodes["fiche-stock"].className, "stock in");
 });
 
 test("les cartes des rayons portent l'identifiant produit Shopify", function () {

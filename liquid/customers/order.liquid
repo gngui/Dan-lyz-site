@@ -1,0 +1,20 @@
+<section class="page-top">
+  <div class="wrap">
+    <p><a class="btn btn-ghost" href="/account">Retour au profil</a></p>
+    <h1>Commande {{ order.name | escape }}</h1>
+    <p class="lead">{{ order.created_at | date: "%d/%m/%Y" }} · {{ order.financial_status_label | escape }}</p>
+    <ul>
+      {% for line_item in order.line_items %}
+        <li>
+          {{ line_item.quantity }} × {{ line_item.title | escape }}
+          — {{ line_item.final_line_price | money }}
+        </li>
+      {% endfor %}
+    </ul>
+    <p><strong>Total : {{ order.total_price | money }}</strong></p>
+    {% if order.shipping_address %}
+      <h2>Livraison</h2>
+      <p>{{ order.shipping_address | format_address }}</p>
+    {% endif %}
+  </div>
+</section>

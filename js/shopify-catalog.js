@@ -453,7 +453,10 @@
     if (price && shown && shown.price) {
       price.textContent = formatPrice(shown.price.amount, shown.price.currencyCode);
     }
-    if (stock) stock.textContent = variant ? "En stock" : "Épuisé";
+    if (stock) {
+      stock.textContent = variant ? "En stock" : "Épuisé";
+      stock.className = variant ? "stock in" : "stock out";
+    }
     if (!variant) {
       setHidden(buy, true);
       return;

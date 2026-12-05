@@ -1,0 +1,36 @@
+<section class="page-top">
+  <div class="wrap">
+    <p><a class="btn btn-ghost" href="/account">Retour au profil</a></p>
+    <h1>Mes adresses</h1>
+    {% if customer.addresses.size == 0 %}
+      <p>Aucune adresse enregistrée.</p>
+    {% else %}
+      <ul>
+        {% for address in customer.addresses %}
+          <li>
+            {{ address | format_address }}
+            {% if address == customer.default_address %}<span> (par défaut)</span>{% endif %}
+            {% form 'customer_address', address %}
+              <input type="hidden" name="_method" value="delete">
+              <button class="btn btn-ghost" type="submit">Supprimer</button>
+            {% endform %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    <h2>Ajouter une adresse</h2>
+    {% form 'customer_address', customer.new_address %}
+      {% if form.errors %}<p role="alert">{{ form.errors | default_errors }}</p>{% endif %}
+      <p><label>Prénom <input type="text" name="address[first_name]" autocomplete="given-name"></label></p>
+      <p><label>Nom <input type="text" name="address[last_name]" autocomplete="family-name"></label></p>
+      <p><label>Adresse <input type="text" name="address[address1]" autocomplete="address-line1"></label></p>
+      <p><label>Complément <input type="text" name="address[address2]" autocomplete="address-line2"></label></p>
+      <p><label>Ville <input type="text" name="address[city]" autocomplete="address-level2"></label></p>
+      <p><label>Code postal <input type="text" name="address[zip]" autocomplete="postal-code"></label></p>
+      <p><label>Pays <input type="text" name="address[country]" autocomplete="country-name" value="Martinique"></label></p>
+      <p><label>Téléphone <input type="tel" name="address[phone]" autocomplete="tel"></label></p>
+      <p><label><input type="checkbox" name="address[default]" value="1"> Adresse par défaut</label></p>
+      <p><button class="btn btn-teal" type="submit">Enregistrer</button></p>
+    {% endform %}
+  </div>
+</section>

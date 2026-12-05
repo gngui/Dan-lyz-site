@@ -28,25 +28,34 @@
       <a href="formation.html">Formation</a>
       <a href="maison.html">Maison</a>
       <a href="apropos.html">À propos</a>
+      <a href="/account/login">Connexion</a>
+      <a href="panier.html" id="cart-link" class="cart-link" aria-label="Panier vide">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 6h15l-1.5 9h-12z"/><circle cx="9" cy="20" r="1.2" fill="currentColor" stroke="none"/><circle cx="18" cy="20" r="1.2" fill="currentColor" stroke="none"/><path d="M6 6L5 3H2"/></svg>
+        <span id="cart-count" hidden>0</span>
+      </a>
       <a class="btn btn-teal" href="index.html#contact">Contact</a>
     </nav>
   </div>
 </header>
 <main id="contenu">
 
-<section class="page-top">
+<section class="page-top fiche-page">
   <div class="wrap">
-    <p><a id="back" class="btn btn-ghost" href="index.html">Retour</a></p>
+    <p class="fiche-nav"><a id="back" class="fiche-back" href="index.html">← Retour</a></p>
     <p id="missing" hidden>Cet article est introuvable. <a href="index.html">Retour à l'accueil</a></p>
     <article id="fiche" class="fiche" aria-busy="true">
-      <img id="fiche-img" alt="">
-      <div>
+      <div class="fiche-media">
+        <img id="fiche-img" alt="">
+      </div>
+      <div class="fiche-body">
         <h1 id="fiche-title"></h1>
         <p id="fiche-text" class="lead"></p>
-        <p class="tarif" id="fiche-price"></p>
-        <p class="stock" id="fiche-stock"></p>
-        <p id="price-fail" hidden>Le prix ne s'affiche pas pour le moment. <a id="shop-link" class="more" hidden>Voir l'article sur la boutique</a></p>
-        <button id="buy" class="btn btn-teal" type="button" hidden>Ajouter au panier</button>
+        <div class="fiche-actions" aria-live="polite">
+          <p class="tarif" id="fiche-price"></p>
+          <p class="stock" id="fiche-stock"></p>
+          <p id="price-fail" hidden>Le prix ne s'affiche pas pour le moment. <a id="shop-link" class="more" hidden>Voir l'article sur la boutique</a></p>
+          <button id="buy" class="btn btn-teal fiche-buy" type="button" hidden>Ajouter au panier</button>
+        </div>
       </div>
     </article>
   </div>

@@ -1,0 +1,14 @@
+<section class="page-top">
+  <div class="wrap" style="max-width:28rem">
+    <h1>Créer un compte</h1>
+    {% form 'create_customer' %}
+      {% if form.errors %}<p role="alert">{{ form.errors | default_errors }}</p>{% endif %}
+      <p><label>Prénom <input type="text" name="customer[first_name]" autocomplete="given-name"></label></p>
+      <p><label>Nom <input type="text" name="customer[last_name]" autocomplete="family-name"></label></p>
+      <p><label>E-mail <input type="email" name="customer[email]" autocomplete="email" required></label></p>
+      <p><label>Mot de passe <input type="password" name="customer[password]" autocomplete="new-password" required></label></p>
+      <p><button class="btn btn-teal" type="submit">Créer mon compte</button></p>
+    {% endform %}
+    <p><a href="/account/login">Déjà un compte ? Connexion</a></p>
+  </div>
+</section>

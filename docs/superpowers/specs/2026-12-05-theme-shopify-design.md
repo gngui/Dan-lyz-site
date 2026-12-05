@@ -165,7 +165,7 @@ Vérification manuelle sur l’aperçu, à 375 px et 1440 px : les dix pages res
 
 - Changer un enregistrement chez Namecheap, ou le domaine principal de la boutique.
 - Rendre les textes et les images modifiables dans l’éditeur de thème.
-- Le panier natif de Shopify, les codes promo, les comptes clients et les liens « Mon profil » et « Mes commandes ».
+- Le panier natif de Shopify et les codes promo. Les comptes clients et la page panier (sans bandeau) sont traités dans `2026-12-05-compte-panier-page-design.md`.
 - Réduire le poids des images.
 - Supprimer Homelife ou la publication GitHub Pages.
 - Créer, modifier ou supprimer des produits et des collections.

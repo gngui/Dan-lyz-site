@@ -32,8 +32,8 @@ test("rewriteUrl suit le tableau des adresses", function () {
   assert.equal(theme.rewriteUrl("js/cart.js", ASSETS), "{{ 'cart.js' | asset_url }}");
 });
 
-test("rewriteUrl laisse les liens externes et les ancres", function () {
-  ["https://wa.me/596", "http://exemple.fr/", "mailto:contact@danelyz.com", "tel:+596", "#", "#univers", "data:image/svg+xml,x"].forEach(function (value) {
+test("rewriteUrl laisse les liens externes, les ancres et les chemins absolus", function () {
+  ["https://wa.me/596", "http://exemple.fr/", "mailto:contact@danelyz.com", "tel:+596", "#", "#univers", "data:image/svg+xml,x", "/cart", "/account", "/account/login"].forEach(function (value) {
     assert.equal(theme.rewriteUrl(value, ASSETS), value);
   });
 });
@@ -116,7 +116,7 @@ test("themeFiles produit le thème attendu à partir des vraies pages", function
   })).forEach(function (name) {
     assert.equal(typeof files[name], "string", name);
   });
-  assert.equal(Object.keys(files).length, 27);
+  assert.equal(Object.keys(files).length, 34);
   assert.equal(files["locales/fr.default.json"], "{}\n");
 });
 
@@ -174,8 +174,12 @@ test("les pages et la fiche reprennent le contenu local", function () {
   assert.equal(product.indexOf('aria-busy="true"'), -1);
   assert.equal(product.indexOf('<h1 id="fiche-title">{{ product.title | escape }}</h1>') > -1, true);
   assert.equal(product.indexOf('id="buy"') > -1, true);
-  assert.equal(product.indexOf('id="back" class="btn btn-ghost" href="/"') > -1, true);
-  assert.equal(files["templates/cart.liquid"].indexOf("Votre panier est en bas de l’écran.") > -1, true);
+  assert.equal(product.indexOf('id="back" class="fiche-back" href="/"') > -1, true);
+  assert.equal(product.indexOf('class="stock{% if product.available %} in{% else %} out{% endif %}" id="fiche-stock"') > -1, true);
+  assert.equal(product.indexOf('class="fiche-actions"') > -1, true);
+  assert.equal(product.indexOf('class="fiche-media"') > -1, true);
+  assert.equal(files["templates/cart.liquid"].indexOf('id="cart-page"') > -1, true);
+  assert.equal(files["templates/cart.liquid"].indexOf("Votre panier") > -1, true);
   assert.equal(files["snippets/danelyz-secours.liquid"].indexOf("Retrouvez nos articles dans les rayons.") > -1, true);
 });
 
@@ -242,6 +246,19 @@ test("themeFiles s'arrête sur une page qui a changé de forme", function () {
   assert.throws(function () {
     realFiles(function (sources) { sources["index.html"] = sources["index.html"].replace('href="formation.html">Voir le rayon', 'href="stages.html">Voir le rayon'); });
   }, /Lien inconnu : stages\.html/);
+});
+
+test("le thème a une page panier et des templates compte", function () {
+  var files = realFiles();
+  assert.equal(files["templates/cart.liquid"].indexOf("en bas de l"), -1);
+  assert.equal(files["templates/cart.liquid"].indexOf('id="cart-page"') > -1, true);
+  assert.equal(files["layout/theme.liquid"].indexOf('id="cart-link"') > -1, true);
+  assert.equal(files["layout/theme.liquid"].indexOf("{% if customer %}") > -1, true);
+  assert.equal(files["layout/theme.liquid"].indexOf("Mon profil") > -1, true);
+  assert.equal(files["layout/theme.liquid"].indexOf('href="/cart"') > -1, true);
+  ["login", "register", "account", "order", "addresses", "activate_account", "reset_password"].forEach(function (name) {
+    assert.equal(!!files["templates/customers/" + name + ".liquid"], true, name);
+  });
 });
 
 test("build écrit le thème sans afficher le jeton", function () {

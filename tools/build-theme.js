@@ -50,7 +50,7 @@ function asset(name) {
 }
 
 function rewriteUrl(value, assets) {
-  if (/^(https?:|mailto:|tel:|data:|#)/.test(value)) return value;
+  if (/^(https?:|mailto:|tel:|data:|#|\/)/.test(value)) return value;
   if (value === "css/site.css") return asset("site.css");
   if (own(SCRIPTS, value)) return asset(SCRIPTS[value]);
   if (value.indexOf("images/") === 0) {
@@ -106,10 +106,20 @@ function stripCurrent(html) {
 
 function markCurrent(header) {
   return header.replace(/<nav class="menu" id="menu">[\s\S]*?<\/nav>/, function (nav) {
-    return nav.replace(/<a href="(\/(?:pages\/[a-z-]+)?)">/g, function (whole, href) {
+    return nav.replace(/<a href="(\/(?:pages\/[a-z-]+|cart|account)?)">/g, function (whole, href) {
       return '<a href="' + href + '"{% if request.path == \'' + href + '\' %} aria-current="page"{% endif %}>';
     });
   });
+}
+
+function themeHeader(header) {
+  var out = header;
+  out = out.replace(
+    /<a href="\/account\/login">Connexion<\/a>/,
+    '{% if customer %}<a href="/account">Mon profil</a>{% else %}<a href="/account/login">Connexion</a>{% endif %}'
+  );
+  out = out.replace(/href="panier\.html"/g, 'href="/cart"');
+  return out;
 }
 
 function pageHead(name, html) {
@@ -220,7 +230,7 @@ function productTemplate(main) {
   out = swap(out, '<h1 id="fiche-title"></h1>', '<h1 id="fiche-title">{{ product.title | escape }}</h1>', "titre");
   out = swap(out, '<p id="fiche-text" class="lead"></p>', '<p id="fiche-text" class="lead">{{ product.description | strip_html }}</p>', "texte");
   out = swap(out, '<p class="tarif" id="fiche-price"></p>', '<p class="tarif" id="fiche-price">{% render \'danelyz-price\', cents: v.price %}</p>', "prix");
-  out = swap(out, '<p class="stock" id="fiche-stock"></p>', '<p class="stock" id="fiche-stock">{% if product.available %}En stock{% else %}Épuisé{% endif %}</p>', "stock");
+  out = swap(out, '<p class="stock" id="fiche-stock"></p>', '<p class="stock{% if product.available %} in{% else %} out{% endif %}" id="fiche-stock">{% if product.available %}En stock{% else %}Épuisé{% endif %}</p>', "stock");
   return out;
 }
 
@@ -298,8 +308,8 @@ var COLLECTION_TEMPLATE = [
 var CART_TEMPLATE = [
   '<section class="page-top">',
   '  <div class="wrap">',
-  '    <p class="lead">Votre panier est en bas de l’écran.</p>',
-  '    <p><a class="btn btn-ghost" href="/">Retour à l\'accueil</a></p>',
+  "    <h1>Votre panier</h1>",
+  '    <div id="cart-page"></div>',
   "  </div>",
   "</section>",
   ""
@@ -381,7 +391,7 @@ function themeFiles(sources, assets, token) {
     "</head>",
     "<body>",
     '<a class="skip" href="#contenu">Aller au contenu</a>',
-    "<header>" + markCurrent(rewriteHtml(header, assets)) + "</header>",
+    "<header>" + markCurrent(rewriteHtml(themeHeader(header), assets)) + "</header>",
     '<main id="contenu">',
     "{{ content_for_layout }}",
     "</main>",
@@ -413,6 +423,11 @@ function themeFiles(sources, assets, token) {
     files["templates/" + name + ".liquid"] = "{% render 'danelyz-secours' %}\n";
   });
   files["templates/cart.liquid"] = CART_TEMPLATE;
+  var customersDir = path.join(__dirname, "..", "liquid", "customers");
+  fs.readdirSync(customersDir).forEach(function (name) {
+    if (!/\.liquid$/.test(name)) return;
+    files["templates/customers/" + name] = fs.readFileSync(path.join(customersDir, name), "utf8");
+  });
   files["config/settings_schema.json"] = JSON.stringify(SETTINGS_SCHEMA, null, 2) + "\n";
   files["config/settings_data.json"] = JSON.stringify({ current: { storefront_token: token } }, null, 2) + "\n";
   files["locales/fr.default.json"] = "{}\n";
@@ -471,6 +486,7 @@ module.exports = {
   assetNames: assetNames,
   rewriteUrl: rewriteUrl,
   rewriteHtml: rewriteHtml,
+  themeHeader: themeHeader,
   readToken: readToken,
   readSources: readSources,
   listImages: listImages,

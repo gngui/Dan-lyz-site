@@ -83,6 +83,30 @@ function containsText(node, text) {
   return node.children.some(function (child) { return containsText(child, text); });
 }
 
+function attachCartIcon(doc) {
+  var link = doc.createElement("a");
+  link.id = "cart-link";
+  link.setAttribute("aria-label", "Panier vide");
+  var count = doc.createElement("span");
+  count.id = "cart-count";
+  count.hidden = true;
+  link.appendChild(count);
+  doc.body.appendChild(link);
+  return { link: link, count: count };
+}
+
+function attachBuy(doc) {
+  var buy = doc.createElement("button");
+  buy.id = "buy";
+  buy.setAttribute("data-handle", FIL.handle);
+  buy.setAttribute("data-variant-id", FIL.variantId);
+  buy.setAttribute("data-title", FIL.title);
+  buy.setAttribute("data-amount", FIL.amount);
+  buy.setAttribute("data-currency", FIL.currencyCode);
+  doc.main.appendChild(buy);
+  return buy;
+}
+
 test("le même variant augmente, un autre s'ajoute à la fin", function () {
   var first = cart.addItem(cart.emptyCart(), ELNA);
   var second = cart.addItem(first, ELNA);
@@ -155,38 +179,80 @@ test("le stockage illisible ou refusé n'efface pas la mémoire de repli", funct
   assert.equal(storage.getItem("danelyz.cart").indexOf("danelyz.cart"), -1);
 });
 
-test("sans stockage, le bandeau prévient et garde le focus sur plus", function () {
+test("sans stockage, la page panier prévient et garde le focus sur plus", function () {
   var doc = fakeDocument();
-  var buy = doc.createElement("button");
-  buy.id = "buy";
-  buy.setAttribute("data-handle", FIL.handle);
-  buy.setAttribute("data-variant-id", FIL.variantId);
-  buy.setAttribute("data-title", FIL.title);
-  buy.setAttribute("data-amount", FIL.amount);
-  buy.setAttribute("data-currency", FIL.currencyCode);
-  doc.main.appendChild(buy);
+  var page = doc.createElement("div");
+  page.id = "cart-page";
+  doc.main.appendChild(page);
+  attachCartIcon(doc);
+  var buy = attachBuy(doc);
 
   cart.mount(doc, null, {}, function () {}, function () {});
   buy.click();
 
-  assert.equal(containsText(doc.getElementById("cart-bar"), "Le panier sera vide en changeant de page."), true);
+  assert.equal(doc.getElementById("cart-bar"), null);
+  assert.equal(containsText(page, "Le panier sera vide en changeant de page."), true);
   var plus = doc.getElementById("cart-plus-0");
   plus.click();
   assert.equal(doc.activeElement, doc.getElementById("cart-plus-0"));
 });
 
-test("le modèle du bandeau cache un panier vide et désactive plus à 99", function () {
-  assert.equal(cart.barModel(cart.emptyCart(), { open: false, paying: false, alert: "", storageNote: false }).hidden, true);
-  var full = cart.addItem(cart.emptyCart(), Object.assign({}, FIL, { quantity: 99 }));
-  var model = cart.barModel(full, { open: true, paying: true, alert: "", storageNote: true });
-  assert.equal(model.hidden, false);
-  assert.equal(model.summary, "99 articles · 792,00 €");
-  assert.equal(model.summaryLabel, "Fermer le panier");
+test("pageModel décrit un panier vide ou plein", function () {
+  assert.equal(cart.pageModel(cart.emptyCart(), { paying: false, alert: "", storageNote: false }).empty, true);
+  var one = cart.addItem(cart.emptyCart(), FIL);
+  var model = cart.pageModel(one, { paying: true, alert: "", storageNote: true });
+  assert.equal(model.empty, false);
+  assert.equal(model.total, "8,00 €");
   assert.equal(model.payLabel, "Connexion…");
   assert.equal(model.payBusy, true);
-  assert.equal(model.lines[0].plusDisabled, true);
+  assert.equal(model.lines[0].title, FIL.title);
+  assert.equal(model.lines[0].plusDisabled, false);
   assert.equal(model.storageNote, "Le panier sera vide en changeant de page.");
-  assert.equal(cart.barModel(full, { open: false, paying: false, alert: "", storageNote: false }).summaryLabel, "Voir le panier");
+});
+
+test("pageModel désactive plus à 99", function () {
+  var full = cart.addItem(cart.emptyCart(), Object.assign({}, FIL, { quantity: 99 }));
+  var model = cart.pageModel(full, { paying: false, alert: "", storageNote: false });
+  assert.equal(model.empty, false);
+  assert.equal(model.lines[0].plusDisabled, true);
+  assert.equal(model.total, "792,00 €");
+  assert.equal(model.payLabel, "Payer");
+});
+
+test("mount met à jour le compteur sans créer de bandeau", function () {
+  var doc = fakeDocument();
+  var icon = attachCartIcon(doc);
+  var buy = attachBuy(doc);
+  var memory = { value: null };
+  var storage = {
+    getItem: function () { return memory.value; },
+    setItem: function (key, value) { memory.value = value; }
+  };
+  cart.mount(doc, storage, {}, function () {}, function () {});
+  assert.equal(doc.getElementById("cart-bar"), null);
+  assert.equal(icon.count.hidden, true);
+  buy.click();
+  assert.equal(doc.getElementById("cart-bar"), null);
+  assert.equal(icon.count.hidden, false);
+  assert.equal(icon.count.textContent, "1");
+  assert.equal(icon.link.getAttribute("aria-label"), "Panier, 1 article");
+});
+
+test("mount sur la page panier affiche les lignes et Payer", function () {
+  var doc = fakeDocument();
+  var page = doc.createElement("div");
+  page.id = "cart-page";
+  doc.main.appendChild(page);
+  attachCartIcon(doc);
+  var memory = { value: JSON.stringify(cart.addItem(cart.emptyCart(), FIL)) };
+  var storage = {
+    getItem: function () { return memory.value; },
+    setItem: function (key, value) { memory.value = value; }
+  };
+  cart.mount(doc, storage, {}, function () {}, function () {});
+  assert.equal(containsText(page, FIL.title), true);
+  assert.equal(!!doc.getElementById("cart-pay"), true);
+  assert.equal(doc.getElementById("cart-bar"), null);
 });
 
 test("le résultat du paiement ne vide pas le panier et ne garde pas l'adresse", function () {
@@ -204,18 +270,18 @@ test("le résultat du paiement ne vide pas le panier et ne garde pas l'adresse",
   assert.equal(JSON.stringify(opened.cart).indexOf("checkout.shopify.com"), -1);
 });
 
-test("chaque page charge le bandeau et la fiche propose l'ajout", function () {
-  ["index.html", "couture.html", "broderie.html", "patronage.html", "maison.html", "produit.html", "formation.html", "viking.html", "broderie-facon.html", "apropos.html"].forEach(function (page) {
+test("chaque page a l'icône panier et charge le montage", function () {
+  var pages = ["index.html", "couture.html", "broderie.html", "patronage.html", "maison.html", "produit.html", "formation.html", "viking.html", "broderie-facon.html", "apropos.html", "panier.html"];
+  pages.forEach(function (page) {
     var html = fs.readFileSync(page, "utf8");
-    assert.equal(html.indexOf('src="js/shopify-config.js"') > -1, true, page);
-    assert.equal(html.indexOf('src="js/shopify-catalog.js"') > -1, true, page);
-    assert.equal(html.indexOf('src="js/cart.js"') > -1, true, page);
+    assert.equal(html.indexOf('id="cart-link"') > -1, true, page);
+    assert.equal(html.indexOf('id="cart-count"') > -1, true, page);
     assert.equal(html.indexOf("DanelyzCart.mount") > -1, true, page);
+    assert.equal(html.indexOf(">Connexion<") > -1, true, page);
   });
-  var produit = fs.readFileSync("produit.html", "utf8");
-  assert.equal(produit.indexOf("Ajouter au panier") > -1, true);
-  assert.equal(produit.indexOf(">Commander<") > -1, false);
+  var panier = fs.readFileSync("panier.html", "utf8");
+  assert.equal(panier.indexOf('id="cart-page"') > -1, true);
   var css = fs.readFileSync("css/site.css", "utf8");
-  assert.equal(css.indexOf("#cart-bar") > -1, true);
-  assert.equal(css.indexOf("min-height:44px") > -1, true);
+  assert.equal(css.indexOf(".cart-link") > -1, true);
+  assert.equal(/#cart-bar\{[^}]*position:\s*fixed/.test(css), false);
 });

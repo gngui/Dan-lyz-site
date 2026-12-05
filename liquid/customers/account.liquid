@@ -1,0 +1,26 @@
+<section class="page-top">
+  <div class="wrap">
+    <h1>Mon profil</h1>
+    <p class="lead">Bonjour{% if customer.first_name %} {{ customer.first_name | escape }}{% endif %}.</p>
+    <p>
+      <a class="btn btn-ghost" href="/account/addresses">Mes adresses</a>
+      <a class="btn btn-ghost" href="/account/logout">Déconnexion</a>
+    </p>
+    <h2>Mes commandes</h2>
+    {% if customer.orders.size == 0 %}
+      <p>Aucune commande pour le moment.</p>
+      <p><a class="btn btn-teal" href="/">Continuer vos achats</a></p>
+    {% else %}
+      <ul>
+        {% for order in customer.orders %}
+          <li>
+            <a href="{{ order.customer_url }}">Commande {{ order.name | escape }}</a>
+            — {{ order.created_at | date: "%d/%m/%Y" }}
+            — {{ order.total_price | money }}
+            — {{ order.financial_status_label | escape }}
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </div>
+</section>

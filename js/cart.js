@@ -86,11 +86,19 @@
     return formatted.replace(/\u202f/g, " ").replace(/\u00a0/g, " ");
   }
 
+  function cartTotalLabel(stored) {
+    var currency = stored.lines.length ? stored.lines[0].currencyCode : "EUR";
+    return formatPrice(cartCents(stored) / 100, currency);
+  }
+
+  function cartPieceCount(stored) {
+    return stored.lines.reduce(function (sum, line) { return sum + line.quantity; }, 0);
+  }
+
   function cartSummary(cart) {
-    var count = cart.lines.reduce(function (sum, line) { return sum + line.quantity; }, 0);
+    var count = cartPieceCount(cart);
     var noun = count === 1 ? "1 article" : count + " articles";
-    var currency = cart.lines.length ? cart.lines[0].currencyCode : "EUR";
-    return noun + " · " + formatPrice(cartCents(cart) / 100, currency);
+    return noun + " · " + cartTotalLabel(cart);
   }
 
   var PAY_FAIL = "Le paiement ne s'ouvre pas pour le moment.";
@@ -124,16 +132,25 @@
     }
   }
 
-  function barModel(stored, ui) {
-    if (!stored.lines.length) return { hidden: true };
+  function pageModel(stored, ui) {
+    if (!stored.lines.length) {
+      return {
+        empty: true,
+        payLabel: ui.paying ? "Connexion…" : "Payer",
+        payBusy: ui.paying === true,
+        alert: ui.alert || "",
+        storageNote: ui.storageNote ? STORAGE_NOTE : "",
+        total: formatPrice("0", "EUR"),
+        lines: []
+      };
+    }
     return {
-      hidden: false,
-      summary: cartSummary(stored),
-      summaryLabel: ui.open ? "Fermer le panier" : "Voir le panier",
+      empty: false,
       payLabel: ui.paying ? "Connexion…" : "Payer",
       payBusy: ui.paying === true,
       alert: ui.alert || "",
       storageNote: ui.storageNote ? STORAGE_NOTE : "",
+      total: cartTotalLabel(stored),
       lines: stored.lines.map(function (line) {
         return {
           variantId: line.variantId,
@@ -155,9 +172,13 @@
     };
   }
 
+  function clearChildren(node) {
+    while (node.children.length) node.children[0].remove();
+  }
+
   function mount(doc, storage, config, fetchImpl, assign) {
     var read = readCart(storage);
-    var state = { cart: read.cart, open: false, paying: false, alert: "", storageNote: read.storageNote };
+    var state = { cart: read.cart, paying: false, alert: "", storageNote: read.storageNote };
     var gate = { busy: false };
     var live = doc.getElementById("cart-live");
     if (!live) {
@@ -166,18 +187,61 @@
       live.setAttribute("aria-live", "polite");
       doc.body.appendChild(live);
     }
+    var page = doc.getElementById("cart-page");
 
     function persist() {
       if (writeCart(storage, state.cart)) state.storageNote = true;
     }
 
-    function draw(focus, focusVariant) {
-      var old = doc.getElementById("cart-bar");
-      if (old) old.remove();
-      var model = barModel(state.cart, state);
-      var count = state.cart.lines.reduce(function (sum, line) { return sum + line.quantity; }, 0);
+    function syncIcon() {
+      var count = cartPieceCount(state.cart);
       live.textContent = count === 1 ? "1 article" : count + " articles";
-      if (model.hidden) {
+      var badge = doc.getElementById("cart-count");
+      var link = doc.getElementById("cart-link");
+      if (badge) {
+        badge.textContent = String(count);
+        badge.hidden = count === 0;
+      }
+      if (link) {
+        link.setAttribute(
+          "aria-label",
+          count === 0 ? "Panier vide" : (count === 1 ? "Panier, 1 article" : "Panier, " + count + " articles")
+        );
+      }
+    }
+
+    function pay() {
+      if (state.paying) return;
+      state.paying = true;
+      drawPage("");
+      var payer = globalThis.DanelyzShopify && globalThis.DanelyzShopify.payLines;
+      var pending = payer
+        ? payer(config, state.cart.lines, fetchImpl, gate)
+        : Promise.resolve({ status: "unavailable" });
+      pending.then(function (result) {
+        var follow = paymentFollowUp(state.cart, result);
+        state.cart = follow.cart;
+        state.alert = follow.alert;
+        state.paying = false;
+        syncIcon();
+        drawPage("");
+        if (follow.assignUrl) assign(follow.assignUrl);
+      });
+    }
+
+    function drawPage(focus, focusVariant) {
+      if (!page) return;
+      clearChildren(page);
+      var model = pageModel(state.cart, state);
+      if (model.empty) {
+        var emptyMsg = doc.createElement("p");
+        emptyMsg.className = "cart-empty";
+        emptyMsg.textContent = "Votre panier est vide.";
+        page.appendChild(emptyMsg);
+        var home = doc.createElement("a");
+        home.href = config && config.urls ? "/" : "index.html";
+        home.textContent = "Retour à l'accueil";
+        page.appendChild(home);
         if (focus) {
           var emptyTarget = doc.getElementById("buy") || doc.querySelector("main");
           if (emptyTarget) {
@@ -187,119 +251,94 @@
         }
         return;
       }
-      var bar = doc.createElement("div");
-      bar.id = "cart-bar";
+      var title = doc.createElement("h2");
+      title.id = "cart-title";
+      title.tabIndex = -1;
+      title.textContent = "Votre panier";
+      page.appendChild(title);
+      model.lines.forEach(function (line, index) {
+        var row = doc.createElement("div");
+        row.className = "cart-line";
+        var meta = doc.createElement("span");
+        var name = doc.createElement("span");
+        name.textContent = line.title;
+        var unitPrice = doc.createElement("span");
+        unitPrice.textContent = " · " + line.price;
+        meta.appendChild(name);
+        meta.appendChild(unitPrice);
+        var minus = doc.createElement("button");
+        minus.type = "button";
+        minus.id = "cart-minus-" + index;
+        minus.textContent = "−";
+        minus.setAttribute("aria-label", "Diminuer " + line.title);
+        minus.addEventListener("click", function () {
+          state.cart = setQuantity(state.cart, line.variantId, line.quantity - 1);
+          state.alert = "";
+          persist();
+          syncIcon();
+          drawPage(minus.id, line.variantId);
+        });
+        var qty = doc.createElement("span");
+        qty.textContent = String(line.quantity);
+        var plus = doc.createElement("button");
+        plus.type = "button";
+        plus.id = "cart-plus-" + index;
+        plus.textContent = "+";
+        plus.setAttribute("aria-label", "Augmenter " + line.title);
+        if (line.plusDisabled) plus.setAttribute("aria-disabled", "true");
+        plus.addEventListener("click", function () {
+          if (line.plusDisabled) return;
+          state.cart = setQuantity(state.cart, line.variantId, line.quantity + 1);
+          state.alert = "";
+          persist();
+          syncIcon();
+          drawPage(plus.id, line.variantId);
+        });
+        row.appendChild(meta);
+        row.appendChild(minus);
+        row.appendChild(qty);
+        row.appendChild(plus);
+        page.appendChild(row);
+      });
+      var total = doc.createElement("p");
+      total.className = "cart-total";
+      total.textContent = "Total : " + model.total;
+      page.appendChild(total);
       if (model.storageNote) {
         var note = doc.createElement("p");
         note.textContent = model.storageNote;
-        bar.appendChild(note);
+        page.appendChild(note);
       }
-      if (state.open) {
-        var sheet = doc.createElement("div");
-        sheet.id = "cart-sheet";
-        var title = doc.createElement("h2");
-        title.id = "cart-title";
-        title.tabIndex = -1;
-        title.textContent = "Votre panier";
-        sheet.appendChild(title);
-        model.lines.forEach(function (line, index) {
-          var row = doc.createElement("div");
-          var name = doc.createElement("span");
-          name.textContent = line.title + " · " + line.price;
-          var minus = doc.createElement("button");
-          minus.type = "button";
-          minus.id = "cart-minus-" + index;
-          minus.textContent = "−";
-          minus.setAttribute("aria-label", "Diminuer " + line.title);
-          minus.addEventListener("click", function () {
-            state.cart = setQuantity(state.cart, line.variantId, line.quantity - 1);
-            state.alert = "";
-            persist();
-            draw(minus.id, line.variantId);
-          });
-          var qty = doc.createElement("span");
-          qty.textContent = String(line.quantity);
-          var plus = doc.createElement("button");
-          plus.type = "button";
-          plus.id = "cart-plus-" + index;
-          plus.textContent = "+";
-          plus.setAttribute("aria-label", "Augmenter " + line.title);
-          if (line.plusDisabled) plus.setAttribute("aria-disabled", "true");
-          plus.addEventListener("click", function () {
-            if (line.plusDisabled) return;
-            state.cart = setQuantity(state.cart, line.variantId, line.quantity + 1);
-            state.alert = "";
-            persist();
-            draw(plus.id, line.variantId);
-          });
-          row.appendChild(name);
-          row.appendChild(minus);
-          row.appendChild(qty);
-          row.appendChild(plus);
-          sheet.appendChild(row);
-        });
-        if (model.alert) {
-          var alert = doc.createElement("p");
-          alert.setAttribute("role", "alert");
-          alert.textContent = model.alert;
-          sheet.appendChild(alert);
-        }
-        bar.appendChild(sheet);
+      if (model.alert) {
+        var alert = doc.createElement("p");
+        alert.setAttribute("role", "alert");
+        alert.textContent = model.alert;
+        page.appendChild(alert);
       }
-      var summary = doc.createElement("div");
-      summary.id = "cart-summary";
-      var toggle = doc.createElement("button");
-      toggle.type = "button";
-      toggle.id = "cart-toggle";
-      toggle.textContent = model.summary;
-      toggle.setAttribute("aria-label", model.summaryLabel);
-      toggle.setAttribute("aria-expanded", state.open ? "true" : "false");
-      toggle.addEventListener("click", function () {
-        state.open = !state.open;
-        draw(state.open ? "title" : "toggle");
-      });
-      var pay = doc.createElement("button");
-      pay.type = "button";
-      pay.id = "cart-pay";
-      pay.textContent = model.payLabel;
-      if (model.payBusy) pay.setAttribute("aria-busy", "true");
-      pay.addEventListener("click", function () {
-        if (state.paying) return;
-        state.paying = true;
-        state.open = true;
-        draw("");
-        var payer = globalThis.DanelyzShopify && globalThis.DanelyzShopify.payLines;
-        var pending = payer
-          ? payer(config, state.cart.lines, fetchImpl, gate)
-          : Promise.resolve({ status: "unavailable" });
-        pending.then(function (result) {
-          var follow = paymentFollowUp(state.cart, result);
-          state.cart = follow.cart;
-          state.alert = follow.alert;
-          state.paying = false;
-          draw("");
-          if (follow.assignUrl) assign(follow.assignUrl);
-        });
-      });
-      summary.appendChild(toggle);
-      summary.appendChild(pay);
-      bar.appendChild(summary);
-      doc.body.appendChild(bar);
+      var actions = doc.createElement("div");
+      actions.className = "cart-actions";
+      var payBtn = doc.createElement("button");
+      payBtn.type = "button";
+      payBtn.id = "cart-pay";
+      payBtn.className = "btn btn-gold";
+      payBtn.textContent = model.payLabel;
+      if (model.payBusy) payBtn.setAttribute("aria-busy", "true");
+      payBtn.addEventListener("click", pay);
+      actions.appendChild(payBtn);
+      page.appendChild(actions);
       if (focus === "title" && doc.getElementById("cart-title")) doc.getElementById("cart-title").focus();
-      if (focus === "toggle" && doc.getElementById("cart-toggle")) doc.getElementById("cart-toggle").focus();
-      if (focus && focus !== "title" && focus !== "toggle") {
+      if (focus && focus !== "title") {
         var lineRemains = state.cart.lines.some(function (line) { return line.variantId === focusVariant; });
-        var target = (lineRemains && doc.getElementById(focus)) || doc.getElementById("cart-toggle");
+        var target = (lineRemains && doc.getElementById(focus)) || doc.getElementById("cart-pay");
         if (target) target.focus();
       }
     }
 
-    doc.addEventListener("keydown", function (event) {
-      if (event.key === "Escape" && state.open) {
-        state.open = false;
-        draw("toggle");
-      }
-    });
+    function refresh(focus, focusVariant) {
+      syncIcon();
+      drawPage(focus, focusVariant);
+    }
+
     var buy = doc.getElementById("buy");
     if (buy) {
       buy.addEventListener("click", function (event) {
@@ -312,12 +351,12 @@
           currencyCode: buy.getAttribute("data-currency"),
           quantity: 1
         });
-        state.open = true;
+        state.alert = "";
         persist();
-        draw("title");
+        refresh("");
       });
     }
-    draw("");
+    refresh("");
   }
 
   return {
@@ -330,7 +369,7 @@
     safeStorage: safeStorage,
     readCart: readCart,
     writeCart: writeCart,
-    barModel: barModel,
+    pageModel: pageModel,
     paymentFollowUp: paymentFollowUp,
     mount: mount
   };
