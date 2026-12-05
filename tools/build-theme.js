@@ -287,12 +287,17 @@ var COLLECTION_TEMPLATE = [
   '      <div class="pg">',
   "        {%- for product in collection.products -%}",
   "        {%- assign v = product.selected_or_first_available_variant -%}",
-  '        <a class="pcard" href="/products/{{ product.handle }}">',
+  '        <article class="pcard" data-handle="{{ product.handle }}">',
+  '          <a class="pcard-link" href="/products/{{ product.handle }}">',
   "          {%- if product.featured_image -%}",
   '          <img src="{{ product.featured_image | image_url: width: 600 }}" alt="{{ product.featured_image.alt | default: product.title | escape }}" loading="lazy">',
   "          {%- endif -%}",
   '          <span class="t"><b>{{ product.title | escape }}</b><span class="pr">{% render \'danelyz-price\', cents: v.price %}</span><span class="stock">{% if product.available %}En stock{% else %}Épuisé{% endif %}</span></span>',
-  "        </a>",
+  "          </a>",
+  '          <button type="button" class="pcard-add" data-add-cart disabled aria-label="Ajouter au panier">',
+  '            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 6h15l-1.5 9h-12z"/><circle cx="9" cy="20" r="1.2" fill="currentColor" stroke="none"/><circle cx="18" cy="20" r="1.2" fill="currentColor" stroke="none"/><path d="M6 6L5 3H2"/></svg>',
+  "          </button>",
+  "        </article>",
   "        {%- endfor -%}",
   "      </div>",
   "    </div>",
@@ -375,6 +380,8 @@ function themeFiles(sources, assets, token) {
     "{%- when " + rayons.map(function (rayon) { return "'" + rayon + "'"; }).join(", ") + " -%}",
     "<script>DanelyzShopify.loadRayon(document, DanelyzShopifyConfig, fetch);</script>",
     "{%- endcase -%}",
+    "{%- elsif request.page_type == 'collection' -%}",
+    "<script>DanelyzShopify.loadRayon(document, DanelyzShopifyConfig, fetch);</script>",
     "{%- endif -%}"
   ].join("\n");
   var tail = between(index, "</footer>", SITE_SCRIPT, "index.html");

@@ -339,23 +339,67 @@
       drawPage(focus, focusVariant);
     }
 
+    var ADD_FEEDBACK_MS = 1500;
+
+    function lineFromAddButton(btn) {
+      return {
+        handle: btn.getAttribute("data-handle"),
+        variantId: btn.getAttribute("data-variant-id"),
+        title: btn.getAttribute("data-title"),
+        amount: btn.getAttribute("data-amount"),
+        currencyCode: btn.getAttribute("data-currency"),
+        quantity: 1
+      };
+    }
+
+    function flashAdded(btn) {
+      if (!btn) return;
+      if (btn.classList && btn.classList.add) btn.classList.add("is-added");
+      else btn.className = ((btn.className || "") + " is-added").trim();
+      var prev = btn.getAttribute("aria-label") || "";
+      btn.setAttribute("aria-label", "Ajouté");
+      if (live) live.textContent = "Article ajouté";
+      var reduce = false;
+      try {
+        reduce = doc.defaultView && doc.defaultView.matchMedia &&
+          doc.defaultView.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      } catch (error) {}
+      var ms = reduce ? 0 : ADD_FEEDBACK_MS;
+      setTimeout(function () {
+        if (btn.classList && btn.classList.remove) btn.classList.remove("is-added");
+        else btn.className = String(btn.className || "").replace(/\bis-added\b/g, "").replace(/\s+/g, " ").trim();
+        if (prev) btn.setAttribute("aria-label", prev);
+        if (live && live.textContent === "Article ajouté") live.textContent = "";
+      }, ms);
+    }
+
     var buy = doc.getElementById("buy");
     if (buy) {
       buy.addEventListener("click", function (event) {
         if (event && event.preventDefault) event.preventDefault();
-        state.cart = addItem(state.cart, {
-          handle: buy.getAttribute("data-handle"),
-          variantId: buy.getAttribute("data-variant-id"),
-          title: buy.getAttribute("data-title"),
-          amount: buy.getAttribute("data-amount"),
-          currencyCode: buy.getAttribute("data-currency"),
-          quantity: 1
-        });
+        state.cart = addItem(state.cart, lineFromAddButton(buy));
         state.alert = "";
         persist();
         refresh("");
       });
     }
+
+    doc.addEventListener("click", function (event) {
+      var t = event && event.target;
+      while (t && t !== doc && !(t.getAttribute && t.getAttribute("data-add-cart") !== null)) {
+        t = t.parentNode;
+      }
+      if (!t || t === doc) return;
+      if (t.disabled || t.getAttribute("aria-disabled") === "true") return;
+      if (!t.getAttribute("data-variant-id")) return;
+      if (event && event.preventDefault) event.preventDefault();
+      state.cart = addItem(state.cart, lineFromAddButton(t));
+      state.alert = "";
+      persist();
+      refresh("");
+      flashAdded(t);
+    });
+
     refresh("");
   }
 

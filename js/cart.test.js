@@ -24,6 +24,7 @@ function fakeDocument() {
   var doc = { activeElement: null, listeners: {} };
 
   function Element(tagName) {
+    var self = this;
     this.tagName = tagName.toUpperCase();
     this.children = [];
     this.attributes = {};
@@ -31,6 +32,19 @@ function fakeDocument() {
     this.parentNode = null;
     this.id = "";
     this.textContent = "";
+    this.className = "";
+    this.disabled = false;
+    this.classList = {
+      add: function (name) {
+        var parts = self.className ? self.className.split(/\s+/) : [];
+        if (parts.indexOf(name) === -1) parts.push(name);
+        self.className = parts.join(" ").trim();
+      },
+      remove: function (name) {
+        var parts = self.className ? self.className.split(/\s+/) : [];
+        self.className = parts.filter(function (part) { return part && part !== name; }).join(" ");
+      }
+    };
   }
 
   Element.prototype.appendChild = function (child) {
@@ -53,7 +67,9 @@ function fakeDocument() {
     this.listeners[name] = listener;
   };
   Element.prototype.click = function () {
-    if (this.listeners.click) this.listeners.click({ preventDefault: function () {} });
+    var event = { target: this, preventDefault: function () {} };
+    if (this.listeners.click) this.listeners.click(event);
+    if (doc.listeners.click) doc.listeners.click(event);
   };
   Element.prototype.focus = function () {
     doc.activeElement = this;
@@ -268,6 +284,55 @@ test("le résultat du paiement ne vide pas le panier et ne garde pas l'adresse",
   assert.equal(missing.alert, "Un article n'est plus disponible.");
   assert.equal(cart.paymentFollowUp(stored, { status: "busy" }).alert, "");
   assert.equal(JSON.stringify(opened.cart).indexOf("checkout.shopify.com"), -1);
+});
+
+test("clic data-add-cart ajoute au panier et met à jour le badge", function () {
+  var doc = fakeDocument();
+  attachCartIcon(doc);
+  var card = doc.createElement("article");
+  var add = doc.createElement("button");
+  add.setAttribute("data-add-cart", "");
+  add.setAttribute("data-handle", FIL.handle);
+  add.setAttribute("data-variant-id", FIL.variantId);
+  add.setAttribute("data-title", FIL.title);
+  add.setAttribute("data-amount", FIL.amount);
+  add.setAttribute("data-currency", FIL.currencyCode);
+  card.appendChild(add);
+  doc.main.appendChild(card);
+  var memory = { value: null };
+  var storage = {
+    getItem: function () { return memory.value; },
+    setItem: function (key, value) { memory.value = value; }
+  };
+  cart.mount(doc, storage, {}, function () {}, function () {});
+  add.click();
+  var count = doc.getElementById("cart-count");
+  assert.equal(count.hidden, false);
+  assert.equal(count.textContent, "1");
+  assert.equal(doc.getElementById("cart-bar"), null);
+  assert.equal(add.className.indexOf("is-added") !== -1, true);
+});
+
+test("data-add-cart disabled n'ajoute pas", function () {
+  var doc = fakeDocument();
+  attachCartIcon(doc);
+  var add = doc.createElement("button");
+  add.setAttribute("data-add-cart", "");
+  add.disabled = true;
+  add.setAttribute("data-variant-id", FIL.variantId);
+  add.setAttribute("data-handle", FIL.handle);
+  add.setAttribute("data-title", FIL.title);
+  add.setAttribute("data-amount", FIL.amount);
+  add.setAttribute("data-currency", FIL.currencyCode);
+  doc.main.appendChild(add);
+  var memory = { value: null };
+  var storage = {
+    getItem: function () { return memory.value; },
+    setItem: function (key, value) { memory.value = value; }
+  };
+  cart.mount(doc, storage, {}, function () {}, function () {});
+  add.click();
+  assert.equal(doc.getElementById("cart-count").hidden, true);
 });
 
 test("chaque page a l'icône panier et charge le montage", function () {

@@ -201,6 +201,7 @@ function el(tag, classValue) {
   Object.defineProperty(node, "firstChild", {
     get: function () { return node.children[0] || null; }
   });
+  node.disabled = false;
   node.setAttribute = function (name, value) { node.attrs[name] = String(value); };
   node.getAttribute = function (name) {
     return Object.prototype.hasOwnProperty.call(node.attrs, name) ? node.attrs[name] : null;
@@ -256,6 +257,8 @@ function matches(node, selector) {
   if (selector === ".tarif") return node.className === "tarif";
   if (selector === ".pr") return node.className === "pr";
   if (selector === "[data-buy]") return node.attrs["data-buy"] !== undefined;
+  if (selector === "[data-add-cart]") return node.attrs["data-add-cart"] !== undefined;
+  if (selector === ".pcard-link") return node.className === "pcard-link";
   if (selector === ".out") return node.className === "out";
   if (selector === ".soon") return node.className === "soon";
   if (selector === ".t") return node.className === "t";
@@ -475,10 +478,13 @@ test("ficheUrl construit l'adresse de la fiche", function () {
   assert.equal(shop.rayonHref(null), "index.html");
 });
 
-test("applyCard affiche Épuisé sans bouton Commander", function () {
-  var card = el("a", "pcard");
+function makeCard(withAdd) {
+  var card = el("article", "pcard");
+  card.setAttribute("data-handle", "kit-coupe-dor");
+  card.setAttribute("data-rayon", "patronage");
+  var link = el("a", "pcard-link");
   var img = el("img", "");
-  img.src = "images/mannequin.webp";
+  img.src = "images/x.webp";
   var t = el("span", "t");
   var name = el("b", "");
   name.textContent = "Ancien";
@@ -488,8 +494,21 @@ test("applyCard affiche Épuisé sans bouton Commander", function () {
   t.appendChild(name);
   t.appendChild(price);
   t.appendChild(stock);
-  card.appendChild(img);
-  card.appendChild(t);
+  link.appendChild(img);
+  link.appendChild(t);
+  card.appendChild(link);
+  if (withAdd) {
+    var add = el("button", "pcard-add");
+    add.setAttribute("data-add-cart", "");
+    add.setAttribute("type", "button");
+    add.disabled = true;
+    card.appendChild(add);
+  }
+  return card;
+}
+
+test("applyCard affiche Épuisé sans bouton Commander", function () {
+  var card = makeCard(false);
   shop.applyCard(card, {
     handle: "mannequin-taille-s",
     title: "Mannequin taille S",
@@ -501,7 +520,56 @@ test("applyCard affiche Épuisé sans bouton Commander", function () {
   assert.equal(card.querySelector(".pr").textContent, "250,00 €");
   assert.equal(card.querySelector(".stock").textContent, "Épuisé");
   assert.equal(card.querySelector("[data-buy]"), null);
-  assert.equal(card.querySelector("img").src, "images/mannequin.webp");
+  assert.equal(card.querySelector("[data-add-cart]"), null);
+  assert.equal(card.querySelector("img").src, "images/x.webp");
+});
+
+test("applyCard active pcard-add quand le variant est en vente", function () {
+  var card = makeCard(true);
+  shop.applyCard(card, {
+    handle: "kit-coupe-dor",
+    title: "Kit Coupe d'Or",
+    imageUrl: "https://cdn.example/kit.jpg",
+    imageAlt: "Kit",
+    variants: [{ id: "gid://shopify/ProductVariant/7", availableForSale: true, price: { amount: "190.00", currencyCode: "EUR" } }]
+  });
+  var add = card.querySelector("[data-add-cart]");
+  assert.equal(add.disabled, false);
+  assert.equal(add.getAttribute("data-variant-id"), "gid://shopify/ProductVariant/7");
+  assert.equal(add.getAttribute("data-title"), "Kit Coupe d'Or");
+  assert.equal(add.getAttribute("data-amount"), "190.00");
+  assert.equal(add.getAttribute("data-currency"), "EUR");
+  assert.equal(add.getAttribute("data-handle"), "kit-coupe-dor");
+  assert.equal(add.getAttribute("aria-label"), "Ajouter Kit Coupe d'Or au panier");
+  assert.equal(card.querySelector(".stock").textContent, "En stock");
+});
+
+test("applyCard désactive pcard-add si épuisé", function () {
+  var card = makeCard(true);
+  shop.applyCard(card, {
+    handle: "mannequin-de-couture-s",
+    title: "Mannequin taille S",
+    imageUrl: "https://cdn.example/m.jpg",
+    imageAlt: "",
+    variants: [{ id: "gid://shopify/ProductVariant/5", availableForSale: false, price: { amount: "250.00", currencyCode: "EUR" } }]
+  });
+  var add = card.querySelector("[data-add-cart]");
+  assert.equal(add.disabled, true);
+  assert.equal(add.getAttribute("aria-disabled"), "true");
+  assert.equal(add.getAttribute("aria-label"), "Mannequin taille S indisponible");
+  assert.equal(card.querySelector(".stock").textContent, "Épuisé");
+});
+
+test("loadRayon pose href sur pcard-link pas sur article", async function () {
+  var card = makeCard(true);
+  var doc = {
+    querySelectorAll: function () { return [card]; }
+  };
+  await shop.loadRayon(doc, { myshopifyDomain: "", storefrontToken: "" }, function () {
+    return Promise.reject(new Error("no fetch"));
+  }, 0);
+  assert.equal(card.getAttribute("href"), null);
+  assert.equal(card.querySelector(".pcard-link").getAttribute("href"), "produit.html?handle=kit-coupe-dor&rayon=patronage");
 });
 
 test("loadFiche refuse un handle invalide sans appel", async function () {
@@ -941,4 +1009,14 @@ test("un chemin du thème invalide montre Article épuisé", async function () {
   assert.equal(nodes["fiche-stock"].textContent, "Article épuisé");
   assert.equal(nodes.buy.hidden, true);
   assert.equal(nodes.back.getAttribute("href"), "/");
+});
+
+test("les rayons HTML exposent article pcard et pcard-add", function () {
+  var path = require("path");
+  ["couture.html", "broderie.html", "patronage.html", "maison.html"].forEach(function (name) {
+    var html = fs.readFileSync(path.join(__dirname, "..", name), "utf8");
+    assert.equal(html.indexOf('<a class="pcard"') === -1, true);
+    assert.equal(html.indexOf('class="pcard"') !== -1, true);
+    assert.equal(html.indexOf("data-add-cart") !== -1, true);
+  });
 });

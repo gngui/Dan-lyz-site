@@ -29,3 +29,10 @@ test("le panier page a une icône et une grille, sans bandeau fixe", function ()
   assert.match(css, /#cart-page/);
   assert.match(css, /#cart-page\s+\.cart-line\{[^}]*display:\s*grid/);
 });
+
+test("pcard-add a une cible tactile d'au moins 44px", function () {
+  var css = fs.readFileSync(path.join(__dirname, "site.css"), "utf8");
+  assert.match(css, /\.pcard-add\{[^}]*min-height:\s*44px/);
+  assert.match(css, /\.pcard-add\{[^}]*min-width:\s*44px/);
+  assert.match(css, /\.pcard\{[^}]*position:\s*relative/);
+});

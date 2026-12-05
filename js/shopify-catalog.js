@@ -373,6 +373,26 @@
       priceEl.textContent = formatPrice(shown.price.amount, shown.price.currencyCode);
     }
     if (stockEl) stockEl.textContent = variant ? "En stock" : "Épuisé";
+    var add = card.querySelector("[data-add-cart]");
+    if (add) {
+      add.setAttribute("data-handle", product.handle);
+      add.setAttribute("data-title", product.title);
+      if (variant) {
+        add.disabled = false;
+        add.removeAttribute("aria-disabled");
+        add.setAttribute("data-variant-id", variant.id);
+        add.setAttribute("data-amount", variant.price.amount);
+        add.setAttribute("data-currency", variant.price.currencyCode);
+        add.setAttribute("aria-label", "Ajouter " + product.title + " au panier");
+      } else {
+        add.disabled = true;
+        add.setAttribute("aria-disabled", "true");
+        add.removeAttribute("data-variant-id");
+        add.removeAttribute("data-amount");
+        add.removeAttribute("data-currency");
+        add.setAttribute("aria-label", product.title + " indisponible");
+      }
+    }
   }
 
   function setHidden(node, hidden) {
@@ -407,7 +427,8 @@
     cards.forEach(function (card) {
       var handle = card.getAttribute("data-handle");
       var rayon = card.getAttribute("data-rayon");
-      if (isValidHandle(handle)) card.setAttribute("href", ficheUrl(handle, rayon, config.urls));
+      var link = card.querySelector(".pcard-link") || card;
+      if (isValidHandle(handle)) link.setAttribute("href", ficheUrl(handle, rayon, config.urls));
     });
     if (!config.myshopifyDomain || !config.storefrontToken) return Promise.resolve();
     var handles = [];

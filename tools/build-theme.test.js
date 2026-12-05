@@ -145,6 +145,18 @@ test("le gabarit garde l'en-tête, le pied de page et l'ordre des scripts", func
     if (index) assert.equal(at > order[index - 1], true, "ordre " + index);
   });
   assert.equal(layout.indexOf("{%- when 'couture', 'broderie', 'patronage', 'maison' -%}") > -1, true);
+  assert.equal(layout.indexOf("{%- elsif request.page_type == 'collection' -%}") > -1, true);
+  assert.equal(layout.split("DanelyzShopify.loadRayon(document, DanelyzShopifyConfig, fetch);").length >= 3, true);
+});
+
+test("COLLECTION_TEMPLATE expose pcard-add et article", function () {
+  var html = realFiles()["templates/collection.liquid"];
+  assert.match(html, /<article class="pcard"/);
+  assert.match(html, /data-handle="\{\{ product\.handle \}\}"/);
+  assert.match(html, /data-add-cart/);
+  assert.match(html, /pcard-link/);
+  assert.match(html, /class="pcard-add"/);
+  assert.equal(html.indexOf('<a class="pcard"') === -1, true);
 });
 
 test("chaque page garde son titre et sa description", function () {
