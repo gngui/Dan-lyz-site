@@ -66,7 +66,31 @@
     return run();
   }
 
-  var PRODUCTS_QUERY = "query Products($query: String!) { products(first: 50, query: $query) { edges { node { handle title description featuredImage { url altText } variants(first: 20) { edges { node { id availableForSale price { amount currencyCode } } } } } } } }";
+  var PRODUCT_FIELDS = "handle title description featuredImage { url altText } variants(first: 20) { edges { node { id availableForSale price { amount currencyCode } } } }";
+  var PRODUCT_BY_HANDLE_QUERY = "query ProductByHandle($handle: String!) { product(handle: $handle) { " + PRODUCT_FIELDS + " } }";
+
+  function lookupByHandles(handles) {
+    if (handles.length === 1) {
+      return { query: PRODUCT_BY_HANDLE_QUERY, variables: { handle: handles[0] } };
+    }
+    var selections = handles.map(function (handle, index) {
+      return "p" + index + ": product(handle: \"" + handle + "\") { " + PRODUCT_FIELDS + " }";
+    });
+    return { query: "query ProductsByHandle { " + selections.join(" ") + " }", variables: {} };
+  }
+
+  function nodesForHandles(data, handles) {
+    if (!data) return [];
+    if (handles.length === 1) {
+      return data.product && data.product.handle === handles[0] ? [data.product] : [];
+    }
+    var nodes = [];
+    handles.forEach(function (handle, index) {
+      var node = data["p" + index];
+      if (node && node.handle === handle) nodes.push(node);
+    });
+    return nodes;
+  }
 
   var CART_MUTATION = "mutation CartCreate($variantId: ID!) { cartCreate(input: { lines: [{ merchandiseId: $variantId, quantity: 1 }] }) { cart { checkoutUrl } userErrors { message } } }";
 
@@ -250,15 +274,13 @@
       if (isValidHandle(handle)) handles.push(handle);
     });
     if (!handles.length) return Promise.resolve();
+    var request = lookupByHandles(handles);
     return withRetries(function () {
-      return storefront(config, PRODUCTS_QUERY, {
-        query: handles.map(function (handle) { return "handle:" + handle; }).join(" OR ")
-      }, fetchImpl);
+      return storefront(config, request.query, request.variables, fetchImpl);
     }, 3, delayMs).then(function (data) {
       var byHandle = {};
-      var edges = data.products && data.products.edges ? data.products.edges : [];
-      edges.forEach(function (edge) {
-        var product = normalizeProduct(edge.node);
+      nodesForHandles(data, handles).forEach(function (node) {
+        var product = normalizeProduct(node);
         byHandle[product.handle] = product;
       });
       articles.forEach(function (article) {
@@ -332,6 +354,25 @@
     else node.removeAttribute("hidden");
   }
 
+  function showExhausted(doc) {
+    var fiche = doc.getElementById("fiche");
+    var stock = doc.getElementById("fiche-stock");
+    var text = doc.getElementById("fiche-text");
+    setHidden(doc.getElementById("missing"), true);
+    setHidden(doc.getElementById("price-fail"), true);
+    setHidden(doc.getElementById("buy"), true);
+    setHidden(fiche, false);
+    setHidden(doc.getElementById("fiche-title"), true);
+    setHidden(doc.getElementById("fiche-price"), true);
+    if (text) text.textContent = "";
+    if (stock) {
+      stock.textContent = "Article épuisé";
+      stock.className = "stock out";
+    }
+    if (fiche) fiche.setAttribute("aria-busy", "false");
+    if (doc.title !== undefined) doc.title = "Article épuisé · Danélyz";
+  }
+
   function loadRayon(doc, config, fetchImpl, delayMs) {
     if (delayMs === undefined) delayMs = 1000;
     var cards = Array.prototype.slice.call(doc.querySelectorAll("[data-handle]"));
@@ -347,15 +388,13 @@
       if (isValidHandle(handle)) handles.push(handle);
     });
     if (!handles.length) return Promise.resolve();
+    var request = lookupByHandles(handles);
     return withRetries(function () {
-      return storefront(config, PRODUCTS_QUERY, {
-        query: handles.map(function (handle) { return "handle:" + handle; }).join(" OR ")
-      }, fetchImpl);
+      return storefront(config, request.query, request.variables, fetchImpl);
     }, 3, delayMs).then(function (data) {
       var byHandle = {};
-      var edges = data.products && data.products.edges ? data.products.edges : [];
-      edges.forEach(function (edge) {
-        var product = normalizeProduct(edge.node);
+      nodesForHandles(data, handles).forEach(function (node) {
+        var product = normalizeProduct(node);
         byHandle[product.handle] = product;
       });
       cards.forEach(function (card) {
@@ -412,10 +451,7 @@
     var buy = doc.getElementById("buy");
     if (back) back.setAttribute("href", rayonHref(parsed.rayon));
     if (!parsed.handle) {
-      if (fiche) fiche.setAttribute("aria-busy", "false");
-      setHidden(fiche, true);
-      setHidden(missing, false);
-      setHidden(buy, true);
+      showExhausted(doc);
       return Promise.resolve();
     }
     if (!config.myshopifyDomain || !config.storefrontToken) {
@@ -425,18 +461,12 @@
       return Promise.resolve();
     }
     return withRetries(function () {
-      return storefront(config, PRODUCTS_QUERY, { query: "handle:" + parsed.handle }, fetchImpl);
+      return storefront(config, PRODUCT_BY_HANDLE_QUERY, { handle: parsed.handle }, fetchImpl);
     }, 3, delayMs).then(function (data) {
-      var edges = data.products && data.products.edges ? data.products.edges : [];
-      var node = null;
-      edges.forEach(function (edge) {
-        if (edge.node && edge.node.handle === parsed.handle) node = edge.node;
-      });
+      var nodes = nodesForHandles(data, [parsed.handle]);
+      var node = nodes.length ? nodes[0] : null;
       if (!node) {
-        if (fiche) fiche.setAttribute("aria-busy", "false");
-        setHidden(fiche, true);
-        setHidden(missing, false);
-        setHidden(buy, true);
+        showExhausted(doc);
         return;
       }
       fillFiche(doc, normalizeProduct(node), config, fetchImpl, delayMs);
@@ -473,7 +503,7 @@
     applyCard: applyCard,
     loadRayon: loadRayon,
     loadFiche: loadFiche,
-    PRODUCTS_QUERY: PRODUCTS_QUERY,
+    PRODUCT_BY_HANDLE_QUERY: PRODUCT_BY_HANDLE_QUERY,
     CART_MUTATION: CART_MUTATION,
     paymentLines: paymentLines,
     CART_LINES_MUTATION: CART_LINES_MUTATION,

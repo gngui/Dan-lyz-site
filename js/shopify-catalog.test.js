@@ -1,5 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("fs");
 const shop = require("./shopify-catalog");
 
 test("formatPrice rend les euros en français avec un espace normal", function () {
@@ -136,19 +137,19 @@ test("storefront poste sur la version 2026-10 et refuse une réponse sans data",
     storefrontToken: "public-token",
     apiVersion: "2026-10"
   };
-  var data = await shop.storefront(config, shop.PRODUCTS_QUERY, { query: "handle:kit-coupe-dor" }, fetchImpl);
+  var data = await shop.storefront(config, shop.PRODUCT_BY_HANDLE_QUERY, { handle: "kit-coupe-dor" }, fetchImpl);
   assert.deepEqual(data, { products: { edges: [] } });
   assert.equal(seen.url, "https://boutique.myshopify.com/api/2026-10/graphql.json");
   assert.equal(seen.options.method, "POST");
   assert.equal(seen.options.headers["X-Shopify-Storefront-Access-Token"], "public-token");
   assert.equal(shop.CART_MUTATION.indexOf("quantity: 1") > -1, true);
   await assert.rejects(function () {
-    return shop.storefront(config, shop.PRODUCTS_QUERY, {}, function () {
+    return shop.storefront(config, shop.PRODUCT_BY_HANDLE_QUERY, {}, function () {
       return Promise.resolve({ ok: false, status: 500, json: function () { return Promise.resolve({}); } });
     });
   });
   await assert.rejects(function () {
-    return shop.storefront(config, shop.PRODUCTS_QUERY, {}, function () {
+    return shop.storefront(config, shop.PRODUCT_BY_HANDLE_QUERY, {}, function () {
       return Promise.resolve({ ok: true, json: function () { return Promise.resolve({ errors: [{ message: "nope" }] }); } });
     });
   });
@@ -356,16 +357,12 @@ function productResponse() {
     json: function () {
       return Promise.resolve({
         data: {
-          products: {
-            edges: [{
-              node: {
-                handle: "kit-coupe-dor",
-                title: "Kit Coupe d'Or",
-                description: "Méthode",
-                featuredImage: null,
-                variants: { edges: [{ node: { id: "gid://shopify/ProductVariant/7", availableForSale: true, price: { amount: "190.00", currencyCode: "EUR" } } }] }
-              }
-            }]
+          product: {
+            handle: "kit-coupe-dor",
+            title: "Kit Coupe d'Or",
+            description: "Méthode",
+            featuredImage: null,
+            variants: { edges: [{ node: { id: "gid://shopify/ProductVariant/7", availableForSale: true, price: { amount: "190.00", currencyCode: "EUR" } } }] }
           }
         }
       });
@@ -509,8 +506,8 @@ test("applyCard affiche Épuisé sans bouton Commander", function () {
 
 test("loadFiche refuse un handle invalide sans appel", async function () {
   var nodes = {};
-  ["fiche", "back", "missing", "price-fail", "buy", "shop-link"].forEach(function (id) {
-    nodes[id] = el("div", "");
+  ["fiche", "back", "missing", "price-fail", "buy", "shop-link", "fiche-title", "fiche-price", "fiche-stock", "fiche-text"].forEach(function (id) {
+    nodes[id] = el(id === "fiche-stock" ? "p" : "div", id === "fiche-stock" ? "stock" : "");
   });
   var calls = 0;
   var doc = {
@@ -521,8 +518,10 @@ test("loadFiche refuse un handle invalide sans appel", async function () {
     return Promise.reject(new Error("ne pas appeler"));
   }, 0);
   assert.equal(calls, 0);
-  assert.equal(nodes.missing.hidden, false);
-  assert.equal(nodes.fiche.hidden, true);
+  assert.equal(nodes.missing.hidden, true);
+  assert.equal(nodes.fiche.hidden, false);
+  assert.equal(nodes["fiche-stock"].textContent, "Article épuisé");
+  assert.equal(nodes.buy.hidden, true);
   assert.equal(nodes.back.getAttribute("href"), "couture.html");
   assert.equal(nodes.fiche.getAttribute("aria-busy"), "false");
 });
@@ -648,4 +647,166 @@ test("loadFiche en stock propose l'ajout sans ouvrir le paiement", async functio
   assert.equal(nodes.buy.getAttribute("data-variant-id"), "gid://shopify/ProductVariant/7");
   assert.equal(nodes.buy.getAttribute("data-amount"), "190.00");
   assert.equal(nodes.buy.listeners.click, undefined);
+});
+
+test("les cartes des rayons portent l'identifiant produit Shopify", function () {
+  var pages = {
+    "couture.html": [
+      "machine-a-coudre-elna-exp-530",
+      "surjeteuse-admire-1000-pfaff",
+      "couteau-rotatif-gris-45mm",
+      "ciseaux-cranteur",
+      "couteau-rotatif",
+      "ciseaux-de-coupe-18-cm",
+      "boite-a-epingles-aimantee-rose",
+      "boite-epingle-aimant",
+      "epingles-a-piquer-laiton-105",
+      "epingles-tetes-de-verres-0-60x30mm",
+      "epingles-acier-trempe-n-6",
+      "trousse-de-couture",
+      "bobinneur-canette-pfaff",
+      "carbone-couture-burda-patron",
+      "aiguilles-a-coudre-longues-n-9",
+      "cordon-elastic-2-5mm-gris",
+      "mannequin-de-couture-s",
+      "mannequin-de-couture-m"
+    ],
+    "broderie.html": [
+      "coffret-fils-a-broder-18",
+      "fils-de-canette",
+      "coffret-fils-a-broder-8",
+      "fils-a-broder-5000m",
+      "fils-a-broder-1000m",
+      "fil-isacor-1000-m-2520-fuschia",
+      "lot-de-10-aiguilles-n-70-pour-machine",
+      "lot-daiguilles-a-broder",
+      "lot-de-5-aiguilles-a-broder-madeira-n-75",
+      "ciseaux-a-broder-applique",
+      "ciseaux-de-broderie-incurve",
+      "ciseaux-de-broderie-petit-format",
+      "non-tisse",
+      "avalon-fin",
+      "avalon-strong",
+      "5-motifs-a-broder"
+    ],
+    "patronage.html": ["kit-coupe-d-or"],
+    "maison.html": [
+      "presse-a-repasser-vapeur-sp8000-de-domena",
+      "turbine-a-glaces-avec-compresseur-domo-do9066i-acier-inoxidable",
+      "extracteur-de-jus-design-savourez-la-fraicheur-avec-style"
+    ]
+  };
+  Object.keys(pages).forEach(function (page) {
+    var html = fs.readFileSync(page, "utf8");
+    var found = [];
+    var re = /data-handle="([^"]+)"/g;
+    var match;
+    while ((match = re.exec(html))) found.push(match[1]);
+    assert.deepEqual(found, pages[page], page);
+    pages[page].forEach(function (handle) {
+      assert.equal(html.indexOf("handle=" + handle + "&amp;") > -1, true, page + " " + handle);
+    });
+  });
+});
+
+test("loadFiche lit le produit par son identifiant", async function () {
+  var nodes = {};
+  ["fiche", "fiche-title", "fiche-text", "fiche-price", "fiche-stock", "fiche-img", "price-fail", "buy", "missing"].forEach(function (id) {
+    nodes[id] = el("div", "");
+  });
+  var doc = { title: "", getElementById: function (id) { return nodes[id] || null; } };
+  var seen = {};
+  await shop.loadFiche(doc, { search: "?handle=kit-coupe-d-or&rayon=patronage" }, LIVE_CONFIG, function (url, options) {
+    seen = JSON.parse(options.body);
+    return Promise.resolve({
+      ok: true,
+      json: function () {
+        return Promise.resolve({
+          data: {
+            product: {
+              handle: "kit-coupe-d-or",
+              title: "Kit Coupe d'Or",
+              description: "Méthode",
+              featuredImage: null,
+              variants: { edges: [{ node: { id: "gid://shopify/ProductVariant/7", availableForSale: true, price: { amount: "190.00", currencyCode: "EUR" } } }] }
+            }
+          }
+        });
+      }
+    });
+  }, 0);
+  assert.equal(seen.query.indexOf("product(handle: $handle)") > -1, true);
+  assert.equal(seen.variables.handle, "kit-coupe-d-or");
+  assert.equal(nodes["fiche-title"].textContent, "Kit Coupe d'Or");
+  assert.equal(nodes["fiche-price"].textContent, "190,00 €");
+});
+
+test("loadRayon lit chaque identifiant et laisse une carte absente", async function () {
+  function card(handle, title) {
+    var link = el("a", "pcard");
+    link.setAttribute("data-handle", handle);
+    link.setAttribute("data-rayon", "broderie");
+    var name = el("b", "");
+    name.textContent = title;
+    var wrap = el("span", "t");
+    var price = el("span", "pr");
+    var stock = el("span", "stock");
+    wrap.appendChild(name);
+    wrap.appendChild(price);
+    wrap.appendChild(stock);
+    link.appendChild(wrap);
+    return link;
+  }
+  var found = card("non-tisse", "Ancien non-tissé");
+  var absent = card("introuvable-article", "Ancien absent");
+  var doc = { querySelectorAll: function () { return [found, absent]; } };
+  var seen = "";
+  await shop.loadRayon(doc, LIVE_CONFIG, function (url, options) {
+    seen = JSON.parse(options.body).query;
+    return Promise.resolve({
+      ok: true,
+      json: function () {
+        return Promise.resolve({
+          data: {
+            p0: {
+              handle: "non-tisse",
+              title: "NON TISSE",
+              description: "",
+              featuredImage: null,
+              variants: { edges: [{ node: { id: "gid://shopify/ProductVariant/3", availableForSale: true, price: { amount: "18.00", currencyCode: "EUR" } } }] }
+            },
+            p1: null
+          }
+        });
+      }
+    });
+  }, 0);
+  assert.equal(seen.indexOf('product(handle: "non-tisse")') > -1, true);
+  assert.equal(seen.indexOf('product(handle: "introuvable-article")') > -1, true);
+  assert.equal(seen.indexOf("products(first:") === -1, true);
+  assert.equal(found.querySelector(".t > b").textContent, "NON TISSE");
+  assert.equal(found.querySelector(".pr").textContent, "18,00 €");
+  assert.equal(absent.querySelector(".t > b").textContent, "Ancien absent");
+});
+
+test("loadFiche marque épuisé un article absent", async function () {
+  var nodes = {};
+  ["fiche", "fiche-title", "fiche-text", "fiche-price", "fiche-stock", "fiche-img", "price-fail", "buy", "missing"].forEach(function (id) {
+    nodes[id] = el(id === "fiche-stock" ? "p" : "div", id === "fiche-stock" ? "stock" : "");
+  });
+  var doc = { title: "", getElementById: function (id) { return nodes[id] || null; } };
+  await shop.loadFiche(doc, { search: "?handle=introuvable-article&rayon=couture" }, LIVE_CONFIG, function () {
+    return Promise.resolve({
+      ok: true,
+      json: function () { return Promise.resolve({ data: { product: null } }); }
+    });
+  }, 0);
+  assert.equal(nodes.missing.hidden, true);
+  assert.equal(nodes.fiche.hidden, false);
+  assert.equal(nodes["fiche-stock"].textContent, "Article épuisé");
+  assert.equal(nodes["fiche-stock"].className.indexOf("out") > -1, true);
+  assert.equal(nodes["fiche-title"].hidden, true);
+  assert.equal(nodes["fiche-price"].hidden, true);
+  assert.equal(nodes.buy.hidden, true);
+  assert.equal(nodes.fiche.getAttribute("aria-busy"), "false");
 });
