@@ -187,8 +187,12 @@ test("les pages et la fiche reprennent le contenu local", function () {
   var files = realFiles();
   assert.equal(files["templates/index.liquid"].indexOf("Votre passion, notre expertise.") > -1, true);
   assert.equal(files["templates/index.liquid"].indexOf('"@type": "LocalBusiness"') > -1, true);
-  assert.equal(files["snippets/page-couture.liquid"].indexOf('data-handle="machine-a-coudre-elna-exp-530"') > -1, true);
-  assert.equal(files["snippets/page-couture.liquid"].indexOf('href="/products/machine-a-coudre-elna-exp-530?rayon=couture"') > -1, true);
+  assert.equal(files["snippets/page-couture.liquid"].indexOf('data-collection="couture-machines"') > -1, true);
+  assert.equal(files["snippets/page-couture.liquid"].indexOf("collections['couture-machines'].products") > -1, true);
+  assert.equal(files["snippets/page-couture.liquid"].indexOf("?rayon=couture") > -1, true);
+  assert.equal(files["snippets/page-broderie.liquid"].indexOf("collections['broderie-motifs'].products") > -1, true);
+  assert.equal(files["snippets/page-maison.liquid"].indexOf("collections['maison'].products") > -1, true);
+  assert.equal(files["snippets/page-patronage.liquid"].indexOf("collections['patronage'].products") > -1, true);
   assert.equal(files["templates/page.liquid"].indexOf("{% render 'page-broderie-facon' %}") > -1, true);
   var product = files["templates/product.liquid"];
   assert.equal(product.indexOf('<article id="fiche" class="fiche" aria-busy="false">') > -1, true);

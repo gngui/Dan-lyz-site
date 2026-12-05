@@ -656,63 +656,33 @@ test("loadFiche en stock propose l'ajout sans ouvrir le paiement", async functio
   assert.equal(nodes["fiche-stock"].className, "stock in");
 });
 
-test("les cartes des rayons portent l'identifiant produit Shopify", function () {
+test("chaque page rayon porte les collections prévues", function () {
   var pages = {
     "couture.html": [
-      "machine-a-coudre-elna-exp-530",
-      "surjeteuse-admire-1000-pfaff",
-      "couteau-rotatif-gris-45mm",
-      "ciseaux-cranteur",
-      "couteau-rotatif",
-      "ciseaux-de-coupe-18-cm",
-      "boite-a-epingles-aimantee-rose",
-      "boite-epingle-aimant",
-      "epingles-a-piquer-laiton-105",
-      "epingles-tetes-de-verres-0-60x30mm",
-      "epingles-acier-trempe-n-6",
-      "trousse-de-couture",
-      "bobinneur-canette-pfaff",
-      "carbone-couture-burda-patron",
-      "aiguilles-a-coudre-longues-n-9",
-      "cordon-elastic-2-5mm-gris",
-      "mannequin-de-couture-s",
-      "mannequin-de-couture-m"
+      "couture-machines",
+      "couture-coupe",
+      "couture-epingles",
+      "couture-mercerie",
+      "couture-mannequins"
     ],
     "broderie.html": [
-      "coffret-fils-a-broder-18",
-      "fils-de-canette",
-      "coffret-fils-a-broder-8",
-      "fils-a-broder-5000m",
-      "fils-a-broder-1000m",
-      "fil-isacor-1000-m-2520-fuschia",
-      "lot-de-10-aiguilles-n-70-pour-machine",
-      "lot-daiguilles-a-broder",
-      "lot-de-5-aiguilles-a-broder-madeira-n-75",
-      "ciseaux-a-broder-applique",
-      "ciseaux-de-broderie-incurve",
-      "ciseaux-de-broderie-petit-format",
-      "non-tisse",
-      "avalon-fin",
-      "avalon-strong",
-      "5-motifs-a-broder"
+      "broderie-fils",
+      "broderie-aiguilles",
+      "broderie-ciseaux",
+      "broderie-stabilisateurs",
+      "broderie-motifs"
     ],
-    "patronage.html": ["kit-coupe-d-or"],
-    "maison.html": [
-      "presse-a-repasser-vapeur-sp8000-de-domena",
-      "turbine-a-glaces-avec-compresseur-domo-do9066i-acier-inoxidable",
-      "extracteur-de-jus-design-savourez-la-fraicheur-avec-style"
-    ]
+    "patronage.html": ["patronage"],
+    "maison.html": ["maison"]
   };
   Object.keys(pages).forEach(function (page) {
     var html = fs.readFileSync(page, "utf8");
     var found = [];
-    var re = /data-handle="([^"]+)"/g;
+    var re = /data-collection="([^"]+)"/g;
     var match;
     while ((match = re.exec(html))) found.push(match[1]);
     assert.deepEqual(found, pages[page], page);
-    pages[page].forEach(function (handle) {
-      assert.equal(html.indexOf("handle=" + handle + "&amp;") > -1, true, page + " " + handle);
-    });
+    assert.equal(html.indexOf('data-handle="'), -1, page + " sans data-handle produit");
   });
 });
 
