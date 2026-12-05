@@ -201,6 +201,9 @@ function el(tag, classValue) {
   Object.defineProperty(node, "firstChild", {
     get: function () { return node.children[0] || null; }
   });
+  Object.defineProperty(node, "childNodes", {
+    get: function () { return node.children; }
+  });
   node.setAttribute = function (name, value) { node.attrs[name] = String(value); };
   node.getAttribute = function (name) {
     return Object.prototype.hasOwnProperty.call(node.attrs, name) ? node.attrs[name] : null;
@@ -261,6 +264,8 @@ function matches(node, selector) {
   if (selector === ".t") return node.className === "t";
   if (selector === ".buyline") return node.className === "buyline";
   if (selector === ".stock") return node.className === "stock";
+  if (selector === ".pg") return node.className === "pg";
+  if (selector === "b") return node.tag === "b";
   return false;
 }
 
@@ -941,4 +946,132 @@ test("un chemin du thème invalide montre Article épuisé", async function () {
   assert.equal(nodes["fiche-stock"].textContent, "Article épuisé");
   assert.equal(nodes.buy.hidden, true);
   assert.equal(nodes.back.getAttribute("href"), "/");
+});
+
+test("buildCard pose photo, titre, prix, stock et lien", function () {
+  var doc = {
+    createElement: function (tag) { return el(tag, ""); }
+  };
+  var product = {
+    handle: "non-tisse",
+    title: "NON TISSE",
+    imageUrl: "https://cdn.example/n.png",
+    imageAlt: "Non-tissé",
+    variants: [{ id: "gid://shopify/ProductVariant/1", availableForSale: true, price: { amount: "18.00", currencyCode: "EUR" } }]
+  };
+  var card = shop.buildCard(doc, product, "broderie", undefined);
+  assert.equal(card.getAttribute("data-handle"), "non-tisse");
+  assert.equal(card.getAttribute("data-rayon"), "broderie");
+  assert.equal(card.getAttribute("href"), "produit.html?handle=non-tisse&rayon=broderie");
+  assert.equal(card.querySelector("img").src, "https://cdn.example/n.png");
+  assert.equal(card.querySelector("b").textContent, "NON TISSE");
+  assert.equal(card.querySelector(".pr").textContent, "18,00 €");
+  assert.equal(card.querySelector(".stock").textContent, "En stock");
+});
+
+test("buildCard sans variant dispo affiche Épuisé", function () {
+  var doc = { createElement: function (tag) { return el(tag, ""); } };
+  var product = {
+    handle: "mannequin-de-couture-s",
+    title: "Mannequin S",
+    variants: [{ id: "gid://shopify/ProductVariant/2", availableForSale: false, price: { amount: "250.00", currencyCode: "EUR" } }]
+  };
+  var card = shop.buildCard(doc, product, "couture", undefined);
+  assert.equal(card.querySelector(".stock").textContent, "Épuisé");
+  assert.equal(card.querySelector(".pr").textContent, "250,00 €");
+});
+
+test("lookupCollections et nodesForCollections lisent plusieurs collections", function () {
+  var req = shop.lookupCollections(["broderie-fils", "broderie-motifs"]);
+  assert.equal(req.query.indexOf('c0: collection(handle: "broderie-fils")') > -1, true);
+  assert.equal(req.query.indexOf('c1: collection(handle: "broderie-motifs")') > -1, true);
+  var nodes = shop.nodesForCollections({
+    c0: {
+      handle: "broderie-fils",
+      products: {
+        edges: [{
+          node: {
+            handle: "fils-de-canette",
+            title: "Bobbinfil",
+            description: "",
+            featuredImage: null,
+            variants: { edges: [{ node: { id: "gid://shopify/ProductVariant/9", availableForSale: true, price: { amount: "25.90", currencyCode: "EUR" } } }] }
+          }
+        }]
+      }
+    },
+    c1: null
+  }, ["broderie-fils", "broderie-motifs"]);
+  assert.equal(nodes.length, 2);
+  assert.equal(nodes[0].handle, "broderie-fils");
+  assert.equal(nodes[0].products.length, 1);
+  assert.equal(nodes[0].products[0].title, "Bobbinfil");
+  assert.equal(nodes[1].handle, "broderie-motifs");
+  assert.equal(nodes[1].products.length, 0);
+});
+
+test("fillCollectionShelf ignore une grille déjà remplie", function () {
+  var existing = el("a", "pcard");
+  var pg = el("div", "pg");
+  pg.appendChild(existing);
+  var shelf = el("div", "shelf");
+  shelf.setAttribute("data-collection", "broderie-motifs");
+  shelf.setAttribute("data-rayon", "broderie");
+  shelf.appendChild(pg);
+  shop.fillCollectionShelf(shelf, [{
+    handle: "test",
+    title: "TEST",
+    variants: [{ id: "gid://shopify/ProductVariant/3", availableForSale: true, price: { amount: "1.00", currencyCode: "EUR" } }]
+  }], undefined);
+  assert.equal(pg.childNodes.length, 1);
+  assert.equal(pg.firstChild, existing);
+});
+
+test("loadRayon remplit les étagères data-collection vides", async function () {
+  var pg = el("div", "pg");
+  var shelf = el("div", "shelf");
+  shelf.setAttribute("data-collection", "broderie-motifs");
+  shelf.setAttribute("data-rayon", "broderie");
+  shelf.appendChild(pg);
+  var doc = {
+    querySelectorAll: function (sel) {
+      if (sel === "[data-handle]") return [];
+      if (sel === "[data-collection]") return [shelf];
+      return [];
+    },
+    createElement: function (tag) { return el(tag, ""); }
+  };
+  shelf.ownerDocument = doc;
+  pg.ownerDocument = doc;
+  await shop.loadRayon(doc, LIVE_CONFIG, function (url, options) {
+    var body = JSON.parse(options.body);
+    assert.equal(body.query.indexOf("collection(handle:") > -1, true);
+    return Promise.resolve({
+      ok: true,
+      json: function () {
+        return Promise.resolve({
+          data: {
+            c0: {
+              handle: "broderie-motifs",
+              products: {
+                edges: [{
+                  node: {
+                    handle: "test",
+                    title: "TEST",
+                    description: "",
+                    featuredImage: { url: "https://cdn.example/t.png", altText: "TEST" },
+                    variants: { edges: [{ node: { id: "gid://shopify/ProductVariant/4", availableForSale: true, price: { amount: "8.00", currencyCode: "EUR" } } }] }
+                  }
+                }]
+              }
+            }
+          }
+        });
+      }
+    });
+  }, 0);
+  assert.equal(pg.childNodes.length, 1);
+  assert.equal(pg.firstChild.getAttribute("data-handle"), "test");
+  assert.equal(pg.firstChild.querySelector("b").textContent, "TEST");
+  assert.equal(pg.firstChild.querySelector(".pr").textContent, "8,00 €");
 });
