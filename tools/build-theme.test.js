@@ -44,11 +44,11 @@ test("rewriteUrl refuse un lien local inconnu", function () {
   assert.throws(function () { theme.rewriteUrl("produit.html?handle=../admin", ASSETS); }, /Identifiant refusé/);
 });
 
-test("rewriteHtml ne touche que href et src", function () {
-  var html = '<a class="more" href="couture.html#coupe">Voir</a><img src="images/atelier-formation.jpg" alt="x"><meta content="index.html">';
+test("rewriteHtml réécrit href, src et content images/", function () {
+  var html = '<a class="more" href="couture.html#coupe">Voir</a><img src="images/atelier-formation.jpg" alt="x"><meta content="images/atelier-formation.jpg"><meta content="index.html">';
   assert.equal(
     theme.rewriteHtml(html, ASSETS),
-    '<a class="more" href="/pages/couture#coupe">Voir</a><img src="{{ \'atelier-formation.jpg\' | asset_url }}" alt="x"><meta content="index.html">'
+    '<a class="more" href="/pages/couture#coupe">Voir</a><img src="{{ \'atelier-formation.jpg\' | asset_url }}" alt="x"><meta content="{{ \'atelier-formation.jpg\' | asset_url }}"><meta content="index.html">'
   );
 });
 
@@ -152,6 +152,8 @@ test("aucune adresse locale ne reste dans le thème", function () {
 
 test("le gabarit garde l'en-tête, le pied de page et l'ordre des scripts", function () {
   var layout = realFiles()["layout/theme.liquid"];
+  assert.equal(layout.indexOf("og-share.jpg") > -1, true);
+  assert.equal(layout.indexOf('property="og:image"') > -1, true);
   assert.equal(layout.indexOf("{{ content_for_header }}") < layout.indexOf("</head>"), true);
   assert.equal(layout.indexOf('<main id="contenu">\n{{ content_for_layout }}\n</main>') > -1, true);
   assert.equal(layout.indexOf('<a href="/pages/couture"{% if request.path == \'/pages/couture\' %} aria-current="page"{% endif %}>Couture</a>') > -1, true);

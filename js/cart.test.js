@@ -239,6 +239,7 @@ test("mount met à jour le compteur sans créer de bandeau", function () {
   var doc = fakeDocument();
   var icon = attachCartIcon(doc);
   var buy = attachBuy(doc);
+  buy.textContent = "Ajouter au panier";
   var memory = { value: null };
   var storage = {
     getItem: function () { return memory.value; },
@@ -252,6 +253,8 @@ test("mount met à jour le compteur sans créer de bandeau", function () {
   assert.equal(icon.count.hidden, false);
   assert.equal(icon.count.textContent, "1");
   assert.equal(icon.link.getAttribute("aria-label"), "Panier, 1 article");
+  assert.equal(buy.className.indexOf("is-added") !== -1, true);
+  assert.equal(buy.textContent, "Ajouté");
 });
 
 test("mount sur la page panier affiche les lignes et Payer", function () {

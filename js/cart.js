@@ -356,8 +356,10 @@
       if (!btn) return;
       if (btn.classList && btn.classList.add) btn.classList.add("is-added");
       else btn.className = ((btn.className || "") + " is-added").trim();
-      var prev = btn.getAttribute("aria-label") || "";
+      var prevLabel = btn.getAttribute("aria-label") || "";
+      var prevText = btn.id === "buy" ? (btn.textContent || "") : "";
       btn.setAttribute("aria-label", "Ajouté");
+      if (prevText) btn.textContent = "Ajouté";
       if (live) live.textContent = "Article ajouté";
       var reduce = false;
       try {
@@ -368,7 +370,8 @@
       setTimeout(function () {
         if (btn.classList && btn.classList.remove) btn.classList.remove("is-added");
         else btn.className = String(btn.className || "").replace(/\bis-added\b/g, "").replace(/\s+/g, " ").trim();
-        if (prev) btn.setAttribute("aria-label", prev);
+        if (prevLabel) btn.setAttribute("aria-label", prevLabel);
+        if (prevText) btn.textContent = prevText;
         if (live && live.textContent === "Article ajouté") live.textContent = "";
       }, ms);
     }
@@ -381,6 +384,7 @@
         state.alert = "";
         persist();
         refresh("");
+        flashAdded(buy);
       });
     }
 

@@ -71,9 +71,13 @@ function rewriteUrl(value, assets) {
 }
 
 function rewriteHtml(html, assets) {
-  return html.replace(/(\s)(href|src)="([^"]*)"/g, function (whole, space, attr, value) {
-    return space + attr + '="' + rewriteUrl(value, assets) + '"';
-  });
+  return html
+    .replace(/(\s)(href|src)="([^"]*)"/g, function (whole, space, attr, value) {
+      return space + attr + '="' + rewriteUrl(value, assets) + '"';
+    })
+    .replace(/(\s)(content)="(images\/[^"]*)"/g, function (whole, space, attr, value) {
+      return space + attr + '="' + rewriteUrl(value, assets) + '"';
+    });
 }
 
 function readToken(env, configSource) {
@@ -90,7 +94,7 @@ function readToken(env, configSource) {
 
 var MOUNT = "<script>DanelyzCart.mount(document, DanelyzCart.safeStorage(window), DanelyzShopifyConfig, fetch, function (url) { location.assign(url); });</script>";
 var SITE_SCRIPT = '<script src="js/site.js"></script>';
-var HEAD_LINE = /<meta (?:name="description"|property="og:[a-z_:]+")[^>]*>|<link rel="preload"[^>]*>/g;
+var HEAD_LINE = /<meta (?:name="(?:description|twitter:[a-z_:]+)"|property="og:[a-z_:]+")[^>]*>|<link rel="preload"[^>]*>/g;
 var JSON_LD = /<script type="application\/ld\+json">[\s\S]*?<\/script>/;
 
 function between(html, open, close, name) {
@@ -423,6 +427,12 @@ function themeFiles(sources, assets, token) {
     '<html lang="fr">',
     "<head>",
     rewriteHtml(sharedHead(index), assets),
+    '<meta property="og:site_name" content="Danélyz">',
+    '<meta property="og:image" content="' + rewriteUrl("images/og-share.jpg", assets) + '">',
+    '<meta property="og:image:width" content="1200">',
+    '<meta property="og:image:height" content="630">',
+    '<meta name="twitter:card" content="summary_large_image">',
+    '<meta name="twitter:image" content="' + rewriteUrl("images/og-share.jpg", assets) + '">',
     "{% render 'danelyz-head' %}",
     "{{ content_for_header }}",
     "</head>",
