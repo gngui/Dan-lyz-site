@@ -1274,6 +1274,64 @@ test("limitsForCartLines mappe variantId → max", async function () {
   assert.equal(limits[FIL.variantId], 3);
 });
 
+test("limitsForCartLines omet le plafond si stock inconnu", async function () {
+  var FIL = {
+    handle: "surjeteuse-admire-1000-pfaff",
+    variantId: "gid://shopify/ProductVariant/53273193873795"
+  };
+  var fetchImpl = function (url) {
+    if (String(url).indexOf("/products/") >= 0 && String(url).indexOf(".js") >= 0) {
+      return Promise.resolve({
+        ok: true,
+        json: function () {
+          return Promise.resolve({
+            variants: [{
+              id: 53273193873795,
+              inventory_management: "shopify",
+              available: true
+            }]
+          });
+        }
+      });
+    }
+    return Promise.resolve({
+      ok: true,
+      json: function () {
+        return Promise.resolve({
+          data: {
+            product: {
+              handle: FIL.handle,
+              title: "Surjeteuse",
+              variants: {
+                edges: [{
+                  node: {
+                    id: FIL.variantId,
+                    availableForSale: true,
+                    quantityAvailable: null,
+                    price: { amount: "495.00", currencyCode: "EUR" }
+                  }
+                }]
+              }
+            }
+          }
+        });
+      }
+    });
+  };
+  var limits = await shop.limitsForCartLines(
+    {
+      myshopifyDomain: "univers-de-danelyz.myshopify.com",
+      publicDomain: "danelyz.com",
+      storefrontToken: "t",
+      apiVersion: "2026-10"
+    },
+    [{ handle: FIL.handle, variantId: FIL.variantId }],
+    fetchImpl,
+    0
+  );
+  assert.equal(Object.prototype.hasOwnProperty.call(limits, FIL.variantId), false);
+});
+
 test("maxQtyForVariant lit le stock product.js", async function () {
   var fetchImpl = function (url) {
     assert.equal(String(url).indexOf("/products/surjeteuse-admire-1000-pfaff.js") > -1, true);

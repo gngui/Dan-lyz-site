@@ -242,6 +242,22 @@ test("addItem respecte maxQty", function () {
   var four = cart.addItem(thrice, Object.assign({}, FIL, { maxQty: 3 }));
   assert.equal(thrice.lines[0].quantity, 3);
   assert.equal(four.lines[0].quantity, 3);
+  assert.equal(once.lines[0].maxQty, 3);
+});
+
+test("pageModel plusDisabled selon maxQty persisté sur la ligne", function () {
+  var one = cart.addItem(cart.emptyCart(), Object.assign({}, FIL, { quantity: 3, maxQty: 3 }));
+  var model = cart.pageModel(one, { paying: false, alert: "", storageNote: false });
+  assert.equal(model.lines[0].plusDisabled, true);
+});
+
+test("parseCart conserve maxQty", function () {
+  var raw = JSON.stringify({
+    v: 1,
+    lines: [Object.assign({}, FIL, { quantity: 2, maxQty: 3 })]
+  });
+  var parsed = cart.parseCart(raw);
+  assert.equal(parsed.lines[0].maxQty, 3);
 });
 
 test("addItem sans maxQty garde le plafond 99", function () {

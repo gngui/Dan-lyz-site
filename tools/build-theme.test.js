@@ -215,6 +215,8 @@ test("les pages et la fiche reprennent le contenu local", function () {
   assert.equal(product.indexOf('aria-busy="true"'), -1);
   assert.equal(product.indexOf('<h1 id="fiche-title">{{ product.title | escape }}</h1>') > -1, true);
   assert.equal(product.indexOf('id="buy"') > -1, true);
+  assert.equal(product.indexOf("inventory_policy == 'deny'") > -1, true);
+  assert.equal(product.indexOf("data-max-qty") > -1, true);
   assert.equal(product.indexOf('id="back" class="fiche-back" href="/"') > -1, true);
   assert.equal(product.indexOf('class="stock{% if product.available %} in{% else %} out{% endif %}" id="fiche-stock"') > -1, true);
   assert.equal(product.indexOf('class="fiche-actions"') > -1, true);

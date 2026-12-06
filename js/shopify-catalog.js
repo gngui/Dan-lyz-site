@@ -355,6 +355,14 @@
           if (v.id === line.variantId) variant = v;
         });
         if (!variant) variant = pickVariant(product.variants);
+        if (!variant) return;
+        // Ne pas inventer 99 quand le stock n'est pas chiffré (scope inventory manquant)
+        if (!variant.availableForSale) {
+          limits[line.variantId] = 0;
+          return;
+        }
+        var q = variant.quantityAvailable;
+        if (typeof q !== "number" || !Number.isFinite(q) || q < 0) return;
         limits[line.variantId] = maxQuantityForVariant(variant);
       });
       return limits;

@@ -236,6 +236,12 @@ function productTemplate(main) {
   out = swap(out, '<p id="fiche-text" class="lead"></p>', '<p id="fiche-text" class="lead">{{ product.description | strip_html }}</p>', "texte");
   out = swap(out, '<p class="tarif" id="fiche-price"></p>', '<p class="tarif" id="fiche-price">{% render \'danelyz-price\', cents: v.price %}</p>', "prix");
   out = swap(out, '<p class="stock" id="fiche-stock"></p>', '<p class="stock{% if product.available %} in{% else %} out{% endif %}" id="fiche-stock">{% if product.available %}En stock{% else %}Épuisé{% endif %}</p>', "stock");
+  out = swap(
+    out,
+    '<button id="buy" class="btn btn-teal fiche-buy" type="button" hidden>Ajouter au panier</button>',
+    '{% if product.available %}<button id="buy" class="btn btn-teal fiche-buy" type="button" data-add-cart data-handle="{{ product.handle }}" data-title="{{ product.title | escape }}"{% if v %} data-variant-id="gid://shopify/ProductVariant/{{ v.id }}" data-amount="{{ v.price | divided_by: 100.0 }}" data-currency="{{ shop.currency }}"{% if v.inventory_policy == \'deny\' %} data-max-qty="{{ v.inventory_quantity }}"{% endif %}{% endif %}>Ajouter au panier</button>{% else %}<button id="buy" class="btn btn-teal fiche-buy" type="button" hidden disabled aria-disabled="true">Ajouter au panier</button>{% endif %}',
+    "buy"
+  );
   return out;
 }
 

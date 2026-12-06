@@ -13,7 +13,7 @@
   }
 
   function copyLine(line) {
-    return {
+    var out = {
       handle: line.handle,
       variantId: line.variantId,
       title: line.title,
@@ -21,6 +21,10 @@
       currencyCode: line.currencyCode,
       quantity: line.quantity
     };
+    if (typeof line.maxQty === "number" && Number.isFinite(line.maxQty) && line.maxQty >= 0) {
+      out.maxQty = Math.min(99, Math.floor(line.maxQty));
+    }
+    return out;
   }
 
   function cleanLine(line) {
@@ -33,6 +37,34 @@
     if (typeof line.amount !== "string" || !AMOUNT.test(line.amount)) return null;
     if (typeof line.currencyCode !== "string" || !CURRENCY.test(line.currencyCode)) return null;
     return copyLine(line);
+  }
+
+  function mergeMaxMaps(base, overlay) {
+    var out = {};
+    var key;
+    if (base) {
+      for (key in base) {
+        if (Object.prototype.hasOwnProperty.call(base, key)) out[key] = resolveMaxQty(base[key]);
+      }
+    }
+    if (overlay) {
+      for (key in overlay) {
+        if (!Object.prototype.hasOwnProperty.call(overlay, key)) continue;
+        var next = resolveMaxQty(overlay[key]);
+        out[key] = Object.prototype.hasOwnProperty.call(out, key) ? Math.min(out[key], next) : next;
+      }
+    }
+    return out;
+  }
+
+  function maxMapFromCart(cart) {
+    var map = {};
+    (cart && cart.lines ? cart.lines : []).forEach(function (line) {
+      if (!line || !line.variantId) return;
+      if (typeof line.maxQty !== "number" || !Number.isFinite(line.maxQty) || line.maxQty < 0) return;
+      map[line.variantId] = resolveMaxQty(line.maxQty);
+    });
+    return map;
   }
 
   function parseCart(raw) {
@@ -54,12 +86,20 @@
     if (!clean) return { v: 1, lines: cart.lines.map(copyLine) };
     var maxQty = resolveMaxQty(item && item.maxQty);
     if (maxQty === 0) return { v: 1, lines: cart.lines.map(copyLine) };
+    var knownMax = typeof (item && item.maxQty) === "number" && Number.isFinite(item.maxQty);
+    if (knownMax) clean.maxQty = maxQty;
     var lines = cart.lines.map(copyLine);
     if (lines.length && lines[0].currencyCode !== clean.currencyCode) return { v: 1, lines: lines };
     var found = false;
     lines.forEach(function (line) {
       if (line.variantId === clean.variantId) {
-        line.quantity = Math.min(maxQty, line.quantity + clean.quantity);
+        if (knownMax) {
+          line.maxQty = typeof line.maxQty === "number"
+            ? Math.min(resolveMaxQty(line.maxQty), maxQty)
+            : maxQty;
+        }
+        var cap = typeof line.maxQty === "number" ? resolveMaxQty(line.maxQty) : maxQty;
+        line.quantity = Math.min(cap, line.quantity + clean.quantity);
         found = true;
       }
     });
@@ -71,7 +111,7 @@
   }
 
   function setQuantity(cart, variantId, quantity, maxQty) {
-    var cap = resolveMaxQty(maxQty);
+    var knownMax = typeof maxQty === "number" && Number.isFinite(maxQty);
     var lines = [];
     cart.lines.forEach(function (line) {
       if (line.variantId !== variantId) {
@@ -80,6 +120,14 @@
       }
       if (!Number.isInteger(quantity) || quantity < 1) return;
       var next = copyLine(line);
+      if (knownMax) {
+        next.maxQty = typeof next.maxQty === "number"
+          ? Math.min(resolveMaxQty(next.maxQty), resolveMaxQty(maxQty))
+          : resolveMaxQty(maxQty);
+      }
+      var cap = typeof next.maxQty === "number" ? resolveMaxQty(next.maxQty)
+        : (knownMax ? resolveMaxQty(maxQty) : 99);
+      if (knownMax) cap = Math.min(cap, resolveMaxQty(maxQty));
       next.quantity = Math.min(cap, quantity);
       if (next.quantity < 1) return;
       lines.push(next);
@@ -193,8 +241,11 @@
       total: cartTotalLabel(stored),
       lines: stored.lines.map(function (line) {
         var cap = 99;
+        if (typeof line.maxQty === "number" && Number.isFinite(line.maxQty)) {
+          cap = resolveMaxQty(line.maxQty);
+        }
         if (ui.maxByVariantId && Object.prototype.hasOwnProperty.call(ui.maxByVariantId, line.variantId)) {
-          cap = resolveMaxQty(ui.maxByVariantId[line.variantId]);
+          cap = Math.min(cap, resolveMaxQty(ui.maxByVariantId[line.variantId]));
         }
         return {
           variantId: line.variantId,
@@ -371,13 +422,17 @@
             syncIcon();
             drawPage(plus.id, line.variantId);
           }
+          var stored = state.cart.lines.filter(function (l) { return l.variantId === line.variantId; })[0];
           var max = state.maxByVariantId ? state.maxByVariantId[line.variantId] : undefined;
+          if (typeof max !== "number" && stored && typeof stored.maxQty === "number") {
+            max = stored.maxQty;
+          }
           if (typeof max === "number" && Number.isFinite(max)) {
             bump(max);
             return;
           }
           var resolver = globalThis.DanelyzShopify && globalThis.DanelyzShopify.maxQtyForVariant;
-          var handle = (state.cart.lines.filter(function (l) { return l.variantId === line.variantId; })[0] || {}).handle;
+          var handle = stored && stored.handle;
           if (!resolver || !handle) {
             bump(max);
             return;
@@ -525,17 +580,38 @@
     refresh("");
 
     if (page) {
+      state.maxByVariantId = maxMapFromCart(state.cart);
+      var early = clampCartToMax(state.cart, state.maxByVariantId);
+      if (early.adjusted) {
+        state.cart = early.cart;
+        state.alert = STOCK_ADJUST;
+        persist();
+        syncIcon();
+        drawPage("");
+      }
       var capsPromise = (globalThis.DanelyzShopify && globalThis.DanelyzShopify.limitsForCartLines)
         ? globalThis.DanelyzShopify.limitsForCartLines(config, state.cart.lines, fetchImpl)
         : Promise.resolve({});
       capsPromise.then(function (maxByVariantId) {
-        state.maxByVariantId = maxByVariantId || {};
+        state.maxByVariantId = mergeMaxMaps(maxMapFromCart(state.cart), maxByVariantId || {});
         var clamped = clampCartToMax(state.cart, state.maxByVariantId);
         if (clamped.adjusted) {
           state.cart = clamped.cart;
           state.alert = STOCK_ADJUST;
           persist();
         }
+        // Réécrit maxQty sur les lignes pour les prochains + sans API
+        state.cart = {
+          v: 1,
+          lines: state.cart.lines.map(function (line) {
+            var next = copyLine(line);
+            if (Object.prototype.hasOwnProperty.call(state.maxByVariantId, line.variantId)) {
+              next.maxQty = resolveMaxQty(state.maxByVariantId[line.variantId]);
+            }
+            return next;
+          })
+        };
+        persist();
         syncIcon();
         drawPage("");
       });
@@ -548,6 +624,8 @@
     addItem: addItem,
     setQuantity: setQuantity,
     clampCartToMax: clampCartToMax,
+    mergeMaxMaps: mergeMaxMaps,
+    maxMapFromCart: maxMapFromCart,
     cartCents: cartCents,
     cartSummary: cartSummary,
     safeStorage: safeStorage,
