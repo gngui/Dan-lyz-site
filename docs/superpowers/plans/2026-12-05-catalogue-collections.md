@@ -12,9 +12,10 @@
 
 ## Global Constraints
 
+- **Markup carte (2026-12-06) :** `buildCard` et Liquid émettent `<article class="pcard">` + `.pcard-link` + `.pcard-add[data-add-cart]` (même contrat que l’ajout panier rayon). Pas de `<a class="pcard">`.
 - Handles collection (fixes) : `couture-machines`, `couture-coupe`, `couture-epingles`, `couture-mercerie`, `couture-mannequins`, `broderie-fils`, `broderie-aiguilles`, `broderie-ciseaux`, `broderie-stabilisateurs`, `broderie-motifs`, `patronage`, `maison`.
 - Handle produit / collection : `^[a-z0-9]+(?:-[a-z0-9]+)*$`.
-- Carte = photo, titre, prix du premier variant `availableForSale`, « En stock » ou « Épuisé », lien fiche.
+- Carte = photo, titre, prix du premier variant `availableForSale`, « En stock » ou « Épuisé », lien fiche, bouton ajouter.
 - Collection vide = titre d’étagère seul, pas de phrase « Bientôt disponible ».
 - Les pages HTML source ne contiennent jamais `{{` ni `{%`.
 - Formation, Viking, Broderie à façon restent hors collections (liens WhatsApp inchangés).
@@ -42,7 +43,7 @@
 **Interfaces:**
 - Consumes: `isValidHandle`, `formatPrice`, `pickVariant`, `normalizeProduct`, `ficheUrl`, `storefront`, `withRetries`, déjà exportés ou internes.
 - Produces:
-  - `buildCard(doc, product, rayon, urls)` → élément `a.pcard` avec `data-handle`, `data-rayon`, `href`, `img` optionnelle, `.t > b`, `.pr`, `.stock`.
+  - `buildCard(doc, product, rayon, urls)` → élément `article.pcard` avec `data-handle`, `data-rayon`, enfant `.pcard-link` (`href`, `img`, `.t > b`, `.pr`, `.stock`) et `.pcard-add[data-add-cart]` (attributs via `applyCard` ou équivalent).
   - `lookupCollections(handles)` → `{ query, variables }` (aliases `c0`, `c1`, …).
   - `nodesForCollections(data, handles)` → tableau de `{ handle, products: Product[] }` (collection absente = `products: []`).
   - `fillCollectionShelf(shelf, products, urls)` → vide `.pg` puis y ajoute une carte par produit.
@@ -65,16 +66,23 @@ test("buildCard pose photo, titre, prix, stock et lien", function () {
     variants: [{ id: "gid://shopify/ProductVariant/1", availableForSale: true, price: { amount: "18.00", currencyCode: "EUR" } }]
   };
   var card = shop.buildCard(doc, product, "broderie", undefined);
+  assert.equal(card.tagName === "ARTICLE" || card.tagName === "article", true);
+  assert.equal(card.className.indexOf("pcard") !== -1, true);
   assert.equal(card.getAttribute("data-handle"), "non-tisse");
   assert.equal(card.getAttribute("data-rayon"), "broderie");
-  assert.equal(card.getAttribute("href"), "produit.html?handle=non-tisse&rayon=broderie");
+  assert.equal(card.getAttribute("href"), null);
+  assert.equal(card.querySelector(".pcard-link").getAttribute("href"), "produit.html?handle=non-tisse&rayon=broderie");
   assert.equal(card.querySelector("img").src, "https://cdn.example/n.png");
   assert.equal(card.querySelector("b").textContent, "NON TISSE");
   assert.equal(card.querySelector(".pr").textContent, "18,00 €");
   assert.equal(card.querySelector(".stock").textContent, "En stock");
+  var add = card.querySelector("[data-add-cart]");
+  assert.equal(!!add, true);
+  assert.equal(add.disabled, false);
+  assert.equal(add.getAttribute("data-variant-id"), "gid://shopify/ProductVariant/1");
 });
 
-test("buildCard sans variant dispo affiche Épuisé", function () {
+test("buildCard sans variant dispo affiche Épuisé et désactive pcard-add", function () {
   var doc = { createElement: function (tag) { return el(tag, ""); } };
   var product = {
     handle: "mannequin-de-couture-s",
@@ -84,6 +92,7 @@ test("buildCard sans variant dispo affiche Épuisé", function () {
   var card = shop.buildCard(doc, product, "couture", undefined);
   assert.equal(card.querySelector(".stock").textContent, "Épuisé");
   assert.equal(card.querySelector(".pr").textContent, "250,00 €");
+  assert.equal(card.querySelector("[data-add-cart]").disabled, true);
 });
 
 test("lookupCollections et nodesForCollections lisent plusieurs collections", function () {
@@ -116,7 +125,7 @@ test("lookupCollections et nodesForCollections lisent plusieurs collections", fu
 });
 
 test("fillCollectionShelf ignore une grille déjà remplie", function () {
-  var existing = el("a", "pcard");
+  var existing = el("article", "pcard");
   var pg = el("div", "pg");
   pg.appendChild(existing);
   var shelf = el("div", "shelf");
