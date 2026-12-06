@@ -177,6 +177,8 @@ test("COLLECTION_TEMPLATE expose pcard-add et article", function () {
   assert.match(html, /<article class="pcard"/);
   assert.match(html, /data-handle="\{\{ product\.handle \}\}"/);
   assert.match(html, /data-add-cart/);
+  assert.match(html, /inventory_policy == 'deny'/);
+  assert.match(html, /data-max-qty/);
   assert.match(html, /pcard-link/);
   assert.match(html, /class="pcard-add"/);
   assert.equal(html.indexOf('<a class="pcard"') === -1, true);

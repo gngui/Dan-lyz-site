@@ -351,18 +351,38 @@
         plus.setAttribute("aria-label", "Augmenter " + line.title);
         if (line.plusDisabled) plus.setAttribute("aria-disabled", "true");
         plus.addEventListener("click", function () {
-          var max = state.maxByVariantId ? state.maxByVariantId[line.variantId] : undefined;
-          if (line.plusDisabled) {
-            state.alert = STOCK_SHORT;
-            if (live) live.textContent = STOCK_SHORT;
+          function bump(max) {
+            if (typeof max === "number" && Number.isFinite(max)) {
+              if (!state.maxByVariantId) state.maxByVariantId = {};
+              state.maxByVariantId[line.variantId] = max;
+            }
+            var modelLine = pageModel(state.cart, state).lines.filter(function (l) {
+              return l.variantId === line.variantId;
+            })[0];
+            if (modelLine && modelLine.plusDisabled) {
+              state.alert = STOCK_SHORT;
+              if (live) live.textContent = STOCK_SHORT;
+              drawPage(plus.id, line.variantId);
+              return;
+            }
+            state.cart = setQuantity(state.cart, line.variantId, line.quantity + 1, max);
+            state.alert = "";
+            persist();
+            syncIcon();
             drawPage(plus.id, line.variantId);
+          }
+          var max = state.maxByVariantId ? state.maxByVariantId[line.variantId] : undefined;
+          if (typeof max === "number" && Number.isFinite(max)) {
+            bump(max);
             return;
           }
-          state.cart = setQuantity(state.cart, line.variantId, line.quantity + 1, max);
-          state.alert = "";
-          persist();
-          syncIcon();
-          drawPage(plus.id, line.variantId);
+          var resolver = globalThis.DanelyzShopify && globalThis.DanelyzShopify.maxQtyForVariant;
+          var handle = (state.cart.lines.filter(function (l) { return l.variantId === line.variantId; })[0] || {}).handle;
+          if (!resolver || !handle) {
+            bump(max);
+            return;
+          }
+          resolver(config, handle, line.variantId, fetchImpl).then(bump);
         });
         row.appendChild(meta);
         row.appendChild(minus);
@@ -409,8 +429,7 @@
       drawPage(focus, focusVariant);
     }
 
-    function tryAddFromButton(btn) {
-      var line = lineFromAddButton(btn);
+    function applyAddFromButton(btn, line) {
       var before = quantityForVariant(state.cart, line.variantId);
       state.cart = addItem(state.cart, line);
       var after = quantityForVariant(state.cart, line.variantId);
@@ -424,6 +443,23 @@
         return;
       }
       flashAdded(btn);
+    }
+
+    function tryAddFromButton(btn) {
+      var line = lineFromAddButton(btn);
+      var known = typeof line.maxQty === "number" && Number.isFinite(line.maxQty);
+      var resolver = globalThis.DanelyzShopify && globalThis.DanelyzShopify.maxQtyForVariant;
+      if (known || !resolver || !line.handle || !line.variantId) {
+        applyAddFromButton(btn, line);
+        return;
+      }
+      resolver(config, line.handle, line.variantId, fetchImpl).then(function (max) {
+        if (typeof max === "number" && Number.isFinite(max)) {
+          line.maxQty = max;
+          btn.setAttribute("data-max-qty", String(max));
+        }
+        applyAddFromButton(btn, line);
+      });
     }
 
     var ADD_FEEDBACK_MS = 1500;

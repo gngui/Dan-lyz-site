@@ -290,7 +290,7 @@ var COLLECTION_CARD = [
   "          {%- endif -%}",
   '          <span class="t"><b>{{ product.title | escape }}</b><span class="pr">{% render \'danelyz-price\', cents: v.price %}</span><span class="stock">{% if product.available %}En stock{% else %}Épuisé{% endif %}</span></span>',
   "          </a>",
-  '          <button type="button" class="pcard-add" data-add-cart{% unless product.available %} disabled aria-disabled="true"{% endunless %} aria-label="{% if product.available %}Ajouter {{ product.title | escape }} au panier{% else %}{{ product.title | escape }} indisponible{% endif %}">',
+  '          <button type="button" class="pcard-add" data-add-cart data-handle="{{ product.handle }}" data-title="{{ product.title | escape }}"{% if v %} data-variant-id="gid://shopify/ProductVariant/{{ v.id }}" data-amount="{{ v.price | divided_by: 100.0 }}" data-currency="{{ shop.currency }}"{% if v.inventory_policy == \'deny\' %} data-max-qty="{{ v.inventory_quantity }}"{% endif %}{% endif %}{% unless product.available %} disabled aria-disabled="true"{% endunless %} aria-label="{% if product.available %}Ajouter {{ product.title | escape }} au panier{% else %}{{ product.title | escape }} indisponible{% endif %}">',
   '            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 6h15l-1.5 9h-12z"/><circle cx="9" cy="20" r="1.2" fill="currentColor" stroke="none"/><circle cx="18" cy="20" r="1.2" fill="currentColor" stroke="none"/><path d="M6 6L5 3H2"/></svg>',
   "          </button>",
   "        </article>"

@@ -242,6 +242,85 @@
     return Math.min(99, Math.floor(q));
   }
 
+  function productJsUrl(config, handle) {
+    var host = (config && (config.publicDomain || config.myshopifyDomain)) || "";
+    return "https://" + host + "/products/" + handle + ".js";
+  }
+
+  function variantNumericId(gid) {
+    if (typeof gid !== "string") return "";
+    var m = /^gid:\/\/shopify\/ProductVariant\/(\d+)$/.exec(gid);
+    return m ? m[1] : "";
+  }
+
+  function applyProductJsInventory(product, jsProduct) {
+    if (!product || !jsProduct || !Array.isArray(jsProduct.variants)) return product;
+    var byId = {};
+    jsProduct.variants.forEach(function (v) {
+      if (v && v.id != null) byId[String(v.id)] = v;
+    });
+    (product.variants || []).forEach(function (v) {
+      if (!v || !v.id) return;
+      var j = byId[variantNumericId(v.id)];
+      if (!j || !j.inventory_management) return;
+      var q = j.inventory_quantity;
+      // product.js masque parfois inventory_quantity : ne pas écraser avec 0
+      if (typeof q !== "number" || !Number.isFinite(q)) return;
+      v.quantityAvailable = Math.max(0, Math.floor(q));
+    });
+    return product;
+  }
+
+  function enrichProductInventory(config, product, fetchImpl) {
+    if (!product || !isValidHandle(product.handle) || !fetchImpl) return Promise.resolve(product);
+    var needs = (product.variants || []).some(function (v) {
+      return v && v.availableForSale && typeof v.quantityAvailable !== "number";
+    });
+    if (!needs) return Promise.resolve(product);
+    if (!config || !(config.publicDomain || config.myshopifyDomain)) return Promise.resolve(product);
+    var url = productJsUrl(config, product.handle);
+    return Promise.resolve().then(function () {
+      return fetchImpl(url, { method: "GET", headers: { Accept: "application/json" } });
+    }).then(function (response) {
+      if (!response || !response.ok) throw new Error("product.js http");
+      return typeof response.json === "function" ? response.json() : Promise.reject(new Error("no json"));
+    }).then(function (js) {
+      return applyProductJsInventory(product, js);
+    }).catch(function () {
+      return product;
+    });
+  }
+
+  function maxQtyForVariant(config, handle, variantId, fetchImpl) {
+    if (!isValidHandle(handle) || !variantId || !fetchImpl) return Promise.resolve(undefined);
+    if (!config || !(config.publicDomain || config.myshopifyDomain)) return Promise.resolve(undefined);
+    var url = productJsUrl(config, handle);
+    return Promise.resolve().then(function () {
+      return fetchImpl(url, { method: "GET", headers: { Accept: "application/json" } });
+    }).then(function (response) {
+      if (!response || !response.ok) throw new Error("product.js http");
+      return typeof response.json === "function" ? response.json() : Promise.reject(new Error("no json"));
+    }).then(function (js) {
+      var want = variantNumericId(variantId);
+      var list = js && js.variants ? js.variants : [];
+      for (var i = 0; i < list.length; i++) {
+        var v = list[i];
+        if (!v || String(v.id) !== want) continue;
+        if (!v.inventory_management) return undefined;
+        var q = v.inventory_quantity;
+        // Sans quantité exposée, laisser le data-max-qty Liquid / Storefront décider
+        if (typeof q !== "number" || !Number.isFinite(q)) return undefined;
+        return maxQuantityForVariant({
+          availableForSale: v.available !== false,
+          quantityAvailable: Math.max(0, Math.floor(q))
+        });
+      }
+      return undefined;
+    }).catch(function () {
+      return undefined;
+    });
+  }
+
   function limitsForCartLines(config, lines, fetchImpl, delayMs) {
     if (delayMs === undefined) delayMs = 1000;
     var handles = [];
@@ -258,10 +337,15 @@
     return withRetries(function () {
       return storefront(config, request.query, request.variables, fetchImpl);
     }, 3, delayMs).then(function (data) {
+      var products = nodesForHandles(data, handles).map(normalizeProduct);
+      return Promise.all(products.map(function (product) {
+        return enrichProductInventory(config, product, fetchImpl);
+      }));
+    }).then(function (enriched) {
       var limits = {};
       var byHandle = {};
-      nodesForHandles(data, handles).forEach(function (node) {
-        byHandle[node.handle] = normalizeProduct(node);
+      enriched.forEach(function (product) {
+        byHandle[product.handle] = product;
       });
       (lines || []).forEach(function (line) {
         var product = byHandle[line.handle];
@@ -281,9 +365,16 @@
 
   function setMaxQtyAttr(el, variant) {
     if (!el) return;
+    if (!variant || !variant.availableForSale) {
+      el.removeAttribute("data-max-qty");
+      return;
+    }
+    var q = variant.quantityAvailable;
+    // Ne pas effacer un data-max-qty Liquid si Storefront/product.js n'a pas de stock chiffré
+    if (typeof q !== "number" || !Number.isFinite(q) || q < 0) return;
     var max = maxQuantityForVariant(variant);
-    if (variant && max > 0) el.setAttribute("data-max-qty", String(max));
-    else el.removeAttribute("data-max-qty");
+    if (max > 0) el.setAttribute("data-max-qty", String(max));
+    else el.setAttribute("data-max-qty", "0");
   }
 
   function storefront(config, query, variables, fetchImpl) {
@@ -601,14 +692,18 @@
           return storefront(config, request.query, request.variables, fetchImpl);
         }, 3, delayMs);
       }).then(function (data) {
-        var byHandle = {};
-        nodesForHandles(data, handles).forEach(function (node) {
-          var product = normalizeProduct(node);
-          byHandle[product.handle] = product;
-        });
-        cards.forEach(function (card) {
-          var product = byHandle[card.getAttribute("data-handle")];
-          if (product) applyCard(card, product);
+        var products = nodesForHandles(data, handles).map(normalizeProduct);
+        return Promise.all(products.map(function (product) {
+          return enrichProductInventory(config, product, fetchImpl);
+        })).then(function (enriched) {
+          var byHandle = {};
+          enriched.forEach(function (product) {
+            byHandle[product.handle] = product;
+          });
+          cards.forEach(function (card) {
+            var product = byHandle[card.getAttribute("data-handle")];
+            if (product) applyCard(card, product);
+          });
         });
       }).catch(function () { return undefined; });
     }
@@ -619,14 +714,23 @@
           return storefront(config, collReq.query, collReq.variables, fetchImpl);
         }, 3, delayMs);
       }).then(function (data) {
-        var byCollection = {};
-        nodesForCollections(data, collectionHandles).forEach(function (entry) {
-          byCollection[entry.handle] = entry.products;
-        });
-        shelves.forEach(function (shelf) {
-          var handle = shelf.getAttribute("data-collection");
-          var products = byCollection[handle] || [];
-          fillCollectionShelf(shelf, products, config.urls);
+        var entries = nodesForCollections(data, collectionHandles);
+        return Promise.all(entries.map(function (entry) {
+          return Promise.all((entry.products || []).map(function (product) {
+            return enrichProductInventory(config, product, fetchImpl);
+          })).then(function (products) {
+            return { handle: entry.handle, products: products };
+          });
+        })).then(function (enrichedEntries) {
+          var byCollection = {};
+          enrichedEntries.forEach(function (entry) {
+            byCollection[entry.handle] = entry.products;
+          });
+          shelves.forEach(function (shelf) {
+            var handle = shelf.getAttribute("data-collection");
+            var products = byCollection[handle] || [];
+            fillCollectionShelf(shelf, products, config.urls);
+          });
         });
       }).catch(function () { return undefined; });
     }
@@ -701,8 +805,10 @@
         showExhausted(doc);
         return;
       }
-      fillFiche(doc, normalizeProduct(node), config, fetchImpl, delayMs);
-      if (fiche) fiche.setAttribute("aria-busy", "false");
+      return enrichProductInventory(config, normalizeProduct(node), fetchImpl).then(function (product) {
+        fillFiche(doc, product, config, fetchImpl, delayMs);
+        if (fiche) fiche.setAttribute("aria-busy", "false");
+      });
     }).catch(function () {
       if (fiche) fiche.setAttribute("aria-busy", "false");
       setHidden(failed, false);
@@ -726,6 +832,9 @@
     withRetries: withRetries,
     normalizeProduct: normalizeProduct,
     maxQuantityForVariant: maxQuantityForVariant,
+    applyProductJsInventory: applyProductJsInventory,
+    enrichProductInventory: enrichProductInventory,
+    maxQtyForVariant: maxQtyForVariant,
     limitsForCartLines: limitsForCartLines,
     storefront: storefront,
     checkoutUrlFromCart: checkoutUrlFromCart,

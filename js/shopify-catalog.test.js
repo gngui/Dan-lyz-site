@@ -73,8 +73,8 @@ test("isAllowedCheckoutUrl n'accepte que les hôtes prévus en https", function 
 test("pickVariant prend le premier variant en vente", function () {
   var variants = [
     { id: "gid://shopify/ProductVariant/1", availableForSale: false, price: { amount: "10.00", currencyCode: "EUR" } },
-    { id: "gid://shopify/ProductVariant/2", availableForSale: true, price: { amount: "12.00", currencyCode: "EUR" } },
-    { id: "gid://shopify/ProductVariant/3", availableForSale: true, price: { amount: "9.00", currencyCode: "EUR" } }
+    { id: "gid://shopify/ProductVariant/2", availableForSale: true, quantityAvailable: 99, price: { amount: "12.00", currencyCode: "EUR" } },
+    { id: "gid://shopify/ProductVariant/3", availableForSale: true, quantityAvailable: 99, price: { amount: "9.00", currencyCode: "EUR" } }
   ];
   assert.equal(shop.pickVariant(variants).id, "gid://shopify/ProductVariant/2");
   assert.equal(shop.pickVariant([{ id: "x", availableForSale: false, price: { amount: "1", currencyCode: "EUR" } }]), null);
@@ -111,7 +111,7 @@ test("normalizeProduct aplatit les variants et ignore une image absente", functi
     featuredImage: null,
     variants: {
       edges: [
-        { node: { id: "gid://shopify/ProductVariant/9", availableForSale: true, price: { amount: "5.40", currencyCode: "EUR" } } }
+        { node: { id: "gid://shopify/ProductVariant/9", availableForSale: true, quantityAvailable: 99, price: { amount: "5.40", currencyCode: "EUR" } } }
       ]
     }
   });
@@ -306,7 +306,7 @@ test("applyProduct remplace la fiche et retire les puces quand Shopify a un text
     description: "Machine électronique.",
     imageUrl: "https://cdn.shopify.com/elna.jpg",
     imageAlt: "Elna",
-    variants: [{ id: "gid://shopify/ProductVariant/4", availableForSale: true, price: { amount: "895.00", currencyCode: "EUR" } }]
+    variants: [{ id: "gid://shopify/ProductVariant/4", availableForSale: true, quantityAvailable: 99, price: { amount: "895.00", currencyCode: "EUR" } }]
   }, "boutique.myshopify.com");
   assert.equal(article.querySelector("h3").textContent, "Elna eXperience 530");
   assert.equal(article.querySelector(".body > p").textContent, "Machine électronique.");
@@ -370,7 +370,7 @@ function productResponse() {
             title: "Kit Coupe d'Or",
             description: "Méthode",
             featuredImage: null,
-            variants: { edges: [{ node: { id: "gid://shopify/ProductVariant/7", availableForSale: true, price: { amount: "190.00", currencyCode: "EUR" } } }] }
+            variants: { edges: [{ node: { id: "gid://shopify/ProductVariant/7", availableForSale: true, quantityAvailable: 99, price: { amount: "190.00", currencyCode: "EUR" } } }] }
           }
         }
       });
@@ -536,7 +536,7 @@ test("applyCard active pcard-add quand le variant est en vente", function () {
     title: "Kit Coupe d'Or",
     imageUrl: "https://cdn.example/kit.jpg",
     imageAlt: "Kit",
-    variants: [{ id: "gid://shopify/ProductVariant/7", availableForSale: true, price: { amount: "190.00", currencyCode: "EUR" } }]
+    variants: [{ id: "gid://shopify/ProductVariant/7", availableForSale: true, quantityAvailable: 99, price: { amount: "190.00", currencyCode: "EUR" } }]
   });
   var add = card.querySelector("[data-add-cart]");
   assert.equal(add.disabled, false);
@@ -773,7 +773,7 @@ test("loadFiche lit le produit par son identifiant", async function () {
               title: "Kit Coupe d'Or",
               description: "Méthode",
               featuredImage: null,
-              variants: { edges: [{ node: { id: "gid://shopify/ProductVariant/7", availableForSale: true, price: { amount: "190.00", currencyCode: "EUR" } } }] }
+              variants: { edges: [{ node: { id: "gid://shopify/ProductVariant/7", availableForSale: true, quantityAvailable: 99, price: { amount: "190.00", currencyCode: "EUR" } } }] }
             }
           }
         });
@@ -818,7 +818,7 @@ test("loadRayon lit chaque identifiant et laisse une carte absente", async funct
               title: "NON TISSE",
               description: "",
               featuredImage: null,
-              variants: { edges: [{ node: { id: "gid://shopify/ProductVariant/3", availableForSale: true, price: { amount: "18.00", currencyCode: "EUR" } } }] }
+              variants: { edges: [{ node: { id: "gid://shopify/ProductVariant/3", availableForSale: true, quantityAvailable: 99, price: { amount: "18.00", currencyCode: "EUR" } } }] }
             },
             p1: null
           }
@@ -948,7 +948,7 @@ test("loadFiche lit le chemin du thème et règle Retour", async function () {
                 title: "Kit Coupe d'Or",
                 description: "Méthode",
                 featuredImage: null,
-                variants: { edges: [{ node: { id: "gid://shopify/ProductVariant/7", availableForSale: true, price: { amount: "190.00", currencyCode: "EUR" } } }] }
+                variants: { edges: [{ node: { id: "gid://shopify/ProductVariant/7", availableForSale: true, quantityAvailable: 99, price: { amount: "190.00", currencyCode: "EUR" } } }] }
               }
             }
           });
@@ -996,7 +996,7 @@ test("buildCard pose photo, titre, prix, stock, lien et bouton panier", function
     title: "NON TISSE",
     imageUrl: "https://cdn.example/n.png",
     imageAlt: "Non-tissé",
-    variants: [{ id: "gid://shopify/ProductVariant/1", availableForSale: true, price: { amount: "18.00", currencyCode: "EUR" } }]
+    variants: [{ id: "gid://shopify/ProductVariant/1", availableForSale: true, quantityAvailable: 99, price: { amount: "18.00", currencyCode: "EUR" } }]
   };
   var card = shop.buildCard(doc, product, "broderie", undefined);
   assert.equal(card.className, "pcard");
@@ -1040,7 +1040,7 @@ test("lookupCollections et nodesForCollections lisent plusieurs collections", fu
             title: "Bobbinfil",
             description: "",
             featuredImage: null,
-            variants: { edges: [{ node: { id: "gid://shopify/ProductVariant/9", availableForSale: true, price: { amount: "25.90", currencyCode: "EUR" } } }] }
+            variants: { edges: [{ node: { id: "gid://shopify/ProductVariant/9", availableForSale: true, quantityAvailable: 99, price: { amount: "25.90", currencyCode: "EUR" } } }] }
           }
         }]
       }
@@ -1066,7 +1066,7 @@ test("fillCollectionShelf ignore une grille déjà remplie", function () {
   shop.fillCollectionShelf(shelf, [{
     handle: "test",
     title: "TEST",
-    variants: [{ id: "gid://shopify/ProductVariant/3", availableForSale: true, price: { amount: "1.00", currencyCode: "EUR" } }]
+    variants: [{ id: "gid://shopify/ProductVariant/3", availableForSale: true, quantityAvailable: 99, price: { amount: "1.00", currencyCode: "EUR" } }]
   }], undefined);
   assert.equal(pg.childNodes.length, 1);
   assert.equal(pg.firstChild, existing);
@@ -1105,7 +1105,7 @@ test("loadRayon remplit les étagères data-collection vides", async function ()
                     title: "TEST",
                     description: "",
                     featuredImage: { url: "https://cdn.example/t.png", altText: "TEST" },
-                    variants: { edges: [{ node: { id: "gid://shopify/ProductVariant/4", availableForSale: true, price: { amount: "8.00", currencyCode: "EUR" } } }] }
+                    variants: { edges: [{ node: { id: "gid://shopify/ProductVariant/4", availableForSale: true, quantityAvailable: 99, price: { amount: "8.00", currencyCode: "EUR" } } }] }
                   }
                 }]
               }
@@ -1191,6 +1191,47 @@ test("fillFiche pose data-max-qty sur #buy", function () {
   assert.equal(nodes.buy.getAttribute("data-max-qty"), "2");
 });
 
+test("applyProductJsInventory remplit quantityAvailable depuis product.js", function () {
+  var product = {
+    handle: "surjeteuse-admire-1000-pfaff",
+    variants: [{
+      id: "gid://shopify/ProductVariant/53273193873795",
+      availableForSale: true,
+      quantityAvailable: null,
+      price: { amount: "495.00", currencyCode: "EUR" }
+    }]
+  };
+  shop.applyProductJsInventory(product, {
+    variants: [{
+      id: 53273193873795,
+      inventory_management: "shopify",
+      inventory_quantity: 3
+    }]
+  });
+  assert.equal(product.variants[0].quantityAvailable, 3);
+  assert.equal(shop.maxQuantityForVariant(product.variants[0]), 3);
+});
+
+test("applyProductJsInventory n'invente pas 0 si product.js masque la quantité", function () {
+  var product = {
+    handle: "surjeteuse-admire-1000-pfaff",
+    variants: [{
+      id: "gid://shopify/ProductVariant/53273193873795",
+      availableForSale: true,
+      quantityAvailable: null,
+      price: { amount: "495.00", currencyCode: "EUR" }
+    }]
+  };
+  shop.applyProductJsInventory(product, {
+    variants: [{
+      id: 53273193873795,
+      inventory_management: "shopify",
+      available: true
+    }]
+  });
+  assert.equal(product.variants[0].quantityAvailable, null);
+});
+
 test("limitsForCartLines mappe variantId → max", async function () {
   var FIL = {
     handle: "fil-broder-1000",
@@ -1226,6 +1267,91 @@ test("limitsForCartLines mappe variantId → max", async function () {
   };
   var limits = await shop.limitsForCartLines(
     { myshopifyDomain: "x.myshopify.com", storefrontToken: "t", apiVersion: "2026-10" },
+    [{ handle: FIL.handle, variantId: FIL.variantId }],
+    fetchImpl,
+    0
+  );
+  assert.equal(limits[FIL.variantId], 3);
+});
+
+test("maxQtyForVariant lit le stock product.js", async function () {
+  var fetchImpl = function (url) {
+    assert.equal(String(url).indexOf("/products/surjeteuse-admire-1000-pfaff.js") > -1, true);
+    return Promise.resolve({
+      ok: true,
+      json: function () {
+        return Promise.resolve({
+          variants: [{
+            id: 53273193873795,
+            available: true,
+            inventory_management: "shopify",
+            inventory_quantity: 3
+          }]
+        });
+      }
+    });
+  };
+  var max = await shop.maxQtyForVariant(
+    { publicDomain: "danelyz.com" },
+    "surjeteuse-admire-1000-pfaff",
+    "gid://shopify/ProductVariant/53273193873795",
+    fetchImpl
+  );
+  assert.equal(max, 3);
+});
+
+test("limitsForCartLines retombe sur product.js si quantityAvailable null", async function () {
+  var FIL = {
+    handle: "surjeteuse-admire-1000-pfaff",
+    variantId: "gid://shopify/ProductVariant/53273193873795"
+  };
+  var fetchImpl = function (url, init) {
+    if (String(url).indexOf("/products/") >= 0 && String(url).indexOf(".js") >= 0) {
+      return Promise.resolve({
+        ok: true,
+        json: function () {
+          return Promise.resolve({
+            variants: [{
+              id: 53273193873795,
+              inventory_management: "shopify",
+              inventory_quantity: 3
+            }]
+          });
+        }
+      });
+    }
+    return Promise.resolve({
+      ok: true,
+      json: function () {
+        return Promise.resolve({
+          data: {
+            product: {
+              handle: FIL.handle,
+              title: "Surjeteuse",
+              variants: {
+                edges: [{
+                  node: {
+                    id: FIL.variantId,
+                    availableForSale: true,
+                    quantityAvailable: null,
+                    price: { amount: "495.00", currencyCode: "EUR" }
+                  }
+                }]
+              }
+            }
+          },
+          errors: [{ message: "Access denied for quantityAvailable field." }]
+        });
+      }
+    });
+  };
+  var limits = await shop.limitsForCartLines(
+    {
+      myshopifyDomain: "univers-de-danelyz.myshopify.com",
+      publicDomain: "danelyz.com",
+      storefrontToken: "t",
+      apiVersion: "2026-10"
+    },
     [{ handle: FIL.handle, variantId: FIL.variantId }],
     fetchImpl,
     0
