@@ -235,6 +235,66 @@ test("pageModel désactive plus à 99", function () {
   assert.equal(model.payLabel, "Payer");
 });
 
+test("addItem respecte maxQty", function () {
+  var once = cart.addItem(cart.emptyCart(), Object.assign({}, FIL, { maxQty: 3 }));
+  var twice = cart.addItem(once, Object.assign({}, FIL, { maxQty: 3 }));
+  var thrice = cart.addItem(twice, Object.assign({}, FIL, { maxQty: 3 }));
+  var four = cart.addItem(thrice, Object.assign({}, FIL, { maxQty: 3 }));
+  assert.equal(thrice.lines[0].quantity, 3);
+  assert.equal(four.lines[0].quantity, 3);
+});
+
+test("addItem sans maxQty garde le plafond 99", function () {
+  var full = cart.addItem(cart.emptyCart(), Object.assign({}, FIL, { quantity: 99 }));
+  var held = cart.addItem(full, FIL);
+  assert.equal(held.lines[0].quantity, 99);
+});
+
+test("setQuantity plafonne à maxQty", function () {
+  var one = cart.addItem(cart.emptyCart(), FIL);
+  var bumped = cart.setQuantity(one, FIL.variantId, 10, 3);
+  assert.equal(bumped.lines[0].quantity, 3);
+});
+
+test("setQuantity with maxQty 0 removes the line", function () {
+  var one = cart.addItem(cart.emptyCart(), FIL);
+  var cleared = cart.setQuantity(one, FIL.variantId, 1, 0);
+  assert.equal(cleared.lines.length, 0);
+});
+
+test("pageModel plusDisabled selon maxByVariantId", function () {
+  var one = cart.addItem(cart.emptyCart(), Object.assign({}, FIL, { quantity: 3 }));
+  var caps = {};
+  caps[FIL.variantId] = 3;
+  var model = cart.pageModel(one, {
+    paying: false,
+    alert: "",
+    storageNote: false,
+    maxByVariantId: caps
+  });
+  assert.equal(model.lines[0].plusDisabled, true);
+});
+
+test("clampCartToMax ramène et signale adjusted", function () {
+  var fat = cart.addItem(cart.emptyCart(), Object.assign({}, FIL, { quantity: 11 }));
+  var caps = {};
+  caps[FIL.variantId] = 3;
+  var out = cart.clampCartToMax(fat, caps);
+  assert.equal(out.adjusted, true);
+  assert.equal(out.cart.lines[0].quantity, 3);
+  var same = cart.clampCartToMax(out.cart, caps);
+  assert.equal(same.adjusted, false);
+});
+
+test("clampCartToMax retire si max 0", function () {
+  var one = cart.addItem(cart.emptyCart(), FIL);
+  var caps = {};
+  caps[FIL.variantId] = 0;
+  var out = cart.clampCartToMax(one, caps);
+  assert.equal(out.cart.lines.length, 0);
+  assert.equal(out.adjusted, true);
+});
+
 test("mount met à jour le compteur sans créer de bandeau", function () {
   var doc = fakeDocument();
   var icon = attachCartIcon(doc);
@@ -336,6 +396,63 @@ test("data-add-cart disabled n'ajoute pas", function () {
   cart.mount(doc, storage, {}, function () {}, function () {});
   add.click();
   assert.equal(doc.getElementById("cart-count").hidden, true);
+});
+
+test("ajout au plafond annonce Stock insuffisant", function () {
+  var doc = fakeDocument();
+  attachCartIcon(doc);
+  var add = doc.createElement("button");
+  add.setAttribute("data-add-cart", "");
+  add.setAttribute("data-handle", FIL.handle);
+  add.setAttribute("data-variant-id", FIL.variantId);
+  add.setAttribute("data-title", FIL.title);
+  add.setAttribute("data-amount", FIL.amount);
+  add.setAttribute("data-currency", FIL.currencyCode);
+  add.setAttribute("data-max-qty", "1");
+  doc.main.appendChild(add);
+  var live = doc.createElement("div");
+  live.id = "cart-live";
+  doc.main.appendChild(live);
+  var memory = { value: null };
+  var storage = {
+    getItem: function () { return memory.value; },
+    setItem: function (k, v) { memory.value = v; }
+  };
+  cart.mount(doc, storage, {}, function () {}, function () {});
+  add.click();
+  add.click();
+  assert.equal(JSON.parse(memory.value).lines[0].quantity, 1);
+  assert.equal(live.textContent, "Stock insuffisant.");
+});
+
+test("mount panier clamp via limitsForCartLines", function () {
+  var doc = fakeDocument();
+  var page = doc.createElement("div");
+  page.id = "cart-page";
+  doc.main.appendChild(page);
+  attachCartIcon(doc);
+  var fat = cart.addItem(cart.emptyCart(), Object.assign({}, FIL, { quantity: 11 }));
+  var memory = { value: JSON.stringify(fat) };
+  var storage = {
+    getItem: function () { return memory.value; },
+    setItem: function (k, v) { memory.value = v; }
+  };
+  var caps = {};
+  caps[FIL.variantId] = 3;
+  var prevShopify = globalThis.DanelyzShopify;
+  globalThis.DanelyzShopify = {
+    limitsForCartLines: function () {
+      return Promise.resolve(caps);
+    }
+  };
+  cart.mount(doc, storage, { myshopifyDomain: "x.myshopify.com", storefrontToken: "t" }, function () {}, function () {});
+  return Promise.resolve().then(function () {
+    return Promise.resolve();
+  }).then(function () {
+    assert.equal(JSON.parse(memory.value).lines[0].quantity, 3);
+    assert.equal(containsText(page, "Quantité ajustée au stock."), true);
+    globalThis.DanelyzShopify = prevShopify;
+  });
 });
 
 test("chaque page a l'icône panier et charge le montage", function () {

@@ -1121,3 +1121,114 @@ test("loadRayon remplit les étagères data-collection vides", async function ()
   assert.equal(pg.firstChild.querySelector(".pr").textContent, "8,00 €");
   assert.equal(!!pg.firstChild.querySelector("[data-add-cart]"), true);
 });
+
+test("maxQuantityForVariant plafonne, ignore le tracking off, et bloque l'indisponible", function () {
+  assert.equal(shop.maxQuantityForVariant({ availableForSale: true, quantityAvailable: 3 }), 3);
+  assert.equal(shop.maxQuantityForVariant({ availableForSale: true, quantityAvailable: 150 }), 99);
+  assert.equal(shop.maxQuantityForVariant({ availableForSale: true, quantityAvailable: null }), 99);
+  assert.equal(shop.maxQuantityForVariant({ availableForSale: true }), 99);
+  assert.equal(shop.maxQuantityForVariant({ availableForSale: false, quantityAvailable: 5 }), 0);
+  assert.equal(shop.maxQuantityForVariant({ availableForSale: true, quantityAvailable: 0 }), 0);
+  assert.equal(shop.maxQuantityForVariant(null), 0);
+});
+
+test("les champs produit demandent quantityAvailable", function () {
+  assert.equal(shop.PRODUCT_BY_HANDLE_QUERY.indexOf("quantityAvailable") > -1, true);
+  assert.equal(shop.lookupCollections(["motifs"]).query.indexOf("quantityAvailable") > -1, true);
+});
+
+test("buildCard pose data-max-qty depuis quantityAvailable", function () {
+  var doc = { createElement: function (tag) { return el(tag, ""); } };
+  var card = shop.buildCard(doc, {
+    handle: "surjeteuse-admire-1000-pfaff",
+    title: "Surjeteuse",
+    variants: [{
+      id: "gid://shopify/ProductVariant/1",
+      availableForSale: true,
+      quantityAvailable: 3,
+      price: { amount: "495.00", currencyCode: "EUR" }
+    }]
+  }, "couture", null);
+  var add = card.querySelector("[data-add-cart]");
+  assert.equal(add.getAttribute("data-max-qty"), "3");
+});
+
+test("applyCard hydrate data-max-qty", function () {
+  var card = makeCard(true);
+  shop.applyCard(card, {
+    handle: "fil-canette",
+    title: "Fil",
+    variants: [{
+      id: "gid://shopify/ProductVariant/2",
+      availableForSale: true,
+      quantityAvailable: 8,
+      price: { amount: "25.90", currencyCode: "EUR" }
+    }]
+  });
+  assert.equal(card.querySelector("[data-add-cart]").getAttribute("data-max-qty"), "8");
+});
+
+test("fillFiche pose data-max-qty sur #buy", function () {
+  var nodes = {};
+  ["fiche", "fiche-title", "fiche-text", "fiche-price", "fiche-stock", "fiche-img", "price-fail", "buy"].forEach(function (id) {
+    nodes[id] = el(id === "buy" ? "button" : "div", "");
+  });
+  var doc = {
+    title: "",
+    getElementById: function (id) { return nodes[id] || null; }
+  };
+  shop.fillFiche(doc, {
+    handle: "x",
+    title: "X",
+    description: "",
+    variants: [{
+      id: "gid://shopify/ProductVariant/3",
+      availableForSale: true,
+      quantityAvailable: 2,
+      price: { amount: "10.00", currencyCode: "EUR" }
+    }]
+  }, {}, function () {}, 0);
+  assert.equal(nodes.buy.getAttribute("data-max-qty"), "2");
+});
+
+test("limitsForCartLines mappe variantId → max", async function () {
+  var FIL = {
+    handle: "fil-broder-1000",
+    variantId: "gid://shopify/ProductVariant/8"
+  };
+  var fetchImpl = function (url, init) {
+    var body = JSON.parse(init.body);
+    assert.equal(body.query.indexOf("quantityAvailable") > -1, true);
+    assert.equal(body.variables.handle, FIL.handle);
+    return Promise.resolve({
+      ok: true,
+      json: function () {
+        return Promise.resolve({
+          data: {
+            product: {
+              handle: FIL.handle,
+              title: "Fil",
+              variants: {
+                edges: [{
+                  node: {
+                    id: FIL.variantId,
+                    availableForSale: true,
+                    quantityAvailable: 3,
+                    price: { amount: "8.00", currencyCode: "EUR" }
+                  }
+                }]
+              }
+            }
+          }
+        });
+      }
+    });
+  };
+  var limits = await shop.limitsForCartLines(
+    { myshopifyDomain: "x.myshopify.com", storefrontToken: "t", apiVersion: "2026-10" },
+    [{ handle: FIL.handle, variantId: FIL.variantId }],
+    fetchImpl,
+    0
+  );
+  assert.equal(limits[FIL.variantId], 3);
+});

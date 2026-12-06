@@ -66,8 +66,9 @@
     return run();
   }
 
-  var PRODUCT_FIELDS = "handle title description featuredImage { url altText } variants(first: 20) { edges { node { id availableForSale price { amount currencyCode } } } }";
-  var COLLECTION_PRODUCT_FIELDS = "handle title description featuredImage { url altText } variants(first: 20) { edges { node { id availableForSale price { amount currencyCode } } } }";
+  var VARIANT_FIELDS = "id availableForSale quantityAvailable price { amount currencyCode }";
+  var PRODUCT_FIELDS = "handle title description featuredImage { url altText } variants(first: 20) { edges { node { " + VARIANT_FIELDS + " } } }";
+  var COLLECTION_PRODUCT_FIELDS = PRODUCT_FIELDS;
   var PRODUCT_BY_HANDLE_QUERY = "query ProductByHandle($handle: String!) { product(handle: $handle) { " + PRODUCT_FIELDS + " } }";
 
   function lookupCollections(handles) {
@@ -140,6 +141,7 @@
       add.setAttribute("aria-disabled", "true");
       add.setAttribute("aria-label", product.title + " indisponible");
     }
+    setMaxQtyAttr(add, variant);
     var svg = doc.createElement("svg");
     svg.setAttribute("viewBox", "0 0 24 24");
     svg.setAttribute("fill", "none");
@@ -230,6 +232,58 @@
       imageAlt: (node.featuredImage && node.featuredImage.altText) || node.title,
       variants: edges.map(function (edge) { return edge.node; })
     };
+  }
+
+  function maxQuantityForVariant(variant) {
+    if (!variant || !variant.availableForSale) return 0;
+    var q = variant.quantityAvailable;
+    if (typeof q !== "number" || !Number.isFinite(q) || q < 0) return 99;
+    if (q === 0) return 0;
+    return Math.min(99, Math.floor(q));
+  }
+
+  function limitsForCartLines(config, lines, fetchImpl, delayMs) {
+    if (delayMs === undefined) delayMs = 1000;
+    var handles = [];
+    var seen = {};
+    (lines || []).forEach(function (line) {
+      if (!line || !isValidHandle(line.handle) || seen[line.handle]) return;
+      seen[line.handle] = true;
+      handles.push(line.handle);
+    });
+    if (!handles.length || !config || !config.myshopifyDomain || !config.storefrontToken) {
+      return Promise.resolve({});
+    }
+    var request = lookupByHandles(handles);
+    return withRetries(function () {
+      return storefront(config, request.query, request.variables, fetchImpl);
+    }, 3, delayMs).then(function (data) {
+      var limits = {};
+      var byHandle = {};
+      nodesForHandles(data, handles).forEach(function (node) {
+        byHandle[node.handle] = normalizeProduct(node);
+      });
+      (lines || []).forEach(function (line) {
+        var product = byHandle[line.handle];
+        if (!product) return;
+        var variant = null;
+        (product.variants || []).forEach(function (v) {
+          if (v.id === line.variantId) variant = v;
+        });
+        if (!variant) variant = pickVariant(product.variants);
+        limits[line.variantId] = maxQuantityForVariant(variant);
+      });
+      return limits;
+    }).catch(function () {
+      return {};
+    });
+  }
+
+  function setMaxQtyAttr(el, variant) {
+    if (!el) return;
+    var max = maxQuantityForVariant(variant);
+    if (variant && max > 0) el.setAttribute("data-max-qty", String(max));
+    else el.removeAttribute("data-max-qty");
   }
 
   function storefront(config, query, variables, fetchImpl) {
@@ -486,6 +540,7 @@
         add.removeAttribute("data-currency");
         add.setAttribute("aria-label", product.title + " indisponible");
       }
+      setMaxQtyAttr(add, variant);
     }
   }
 
@@ -603,6 +658,7 @@
     }
     if (!variant) {
       setHidden(buy, true);
+      setMaxQtyAttr(buy, null);
       return;
     }
     if (buy) {
@@ -613,6 +669,7 @@
       buy.setAttribute("data-title", product.title);
       buy.setAttribute("data-amount", variant.price.amount);
       buy.setAttribute("data-currency", variant.price.currencyCode);
+      setMaxQtyAttr(buy, variant);
     }
   }
 
@@ -668,6 +725,8 @@
     pickVariant: pickVariant,
     withRetries: withRetries,
     normalizeProduct: normalizeProduct,
+    maxQuantityForVariant: maxQuantityForVariant,
+    limitsForCartLines: limitsForCartLines,
     storefront: storefront,
     checkoutUrlFromCart: checkoutUrlFromCart,
     applyProduct: applyProduct,
@@ -678,6 +737,7 @@
     rayonHref: rayonHref,
     applyCard: applyCard,
     buildCard: buildCard,
+    fillFiche: fillFiche,
     lookupCollections: lookupCollections,
     nodesForCollections: nodesForCollections,
     fillCollectionShelf: fillCollectionShelf,
