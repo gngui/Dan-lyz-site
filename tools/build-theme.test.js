@@ -298,6 +298,8 @@ test("le thème a une page panier et des templates compte", function () {
   assert.equal(files["layout/theme.liquid"].indexOf('id="cart-link"') > -1, true);
   assert.equal(files["layout/theme.liquid"].indexOf("{% if customer %}") > -1, true);
   assert.equal(files["layout/theme.liquid"].indexOf("Mon profil") > -1, true);
+  assert.equal(files["layout/theme.liquid"].indexOf('class="account-link"') > -1, true);
+  assert.equal(files["layout/theme.liquid"].indexOf('aria-label="Connexion"') > -1, true);
   assert.equal(files["layout/theme.liquid"].indexOf('href="/cart"') > -1, true);
   ["login", "register", "account", "order", "addresses", "activate_account", "reset_password"].forEach(function (name) {
     assert.equal(!!files["templates/customers/" + name + ".liquid"], true, name);

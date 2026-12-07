@@ -478,11 +478,14 @@ test("chaque page a l'icône panier et charge le montage", function () {
     assert.equal(html.indexOf('id="cart-link"') > -1, true, page);
     assert.equal(html.indexOf('id="cart-count"') > -1, true, page);
     assert.equal(html.indexOf("DanelyzCart.mount") > -1, true, page);
-    assert.equal(html.indexOf(">Connexion<") > -1, true, page);
+    assert.equal(html.indexOf('class="account-link"') > -1, true, page);
+    assert.equal(html.indexOf('aria-label="Connexion"') > -1, true, page);
+    assert.equal(html.indexOf(">Connexion<") === -1, true, page);
   });
   var panier = fs.readFileSync("panier.html", "utf8");
   assert.equal(panier.indexOf('id="cart-page"') > -1, true);
   var css = fs.readFileSync("css/site.css", "utf8");
   assert.equal(css.indexOf(".cart-link") > -1, true);
+  assert.equal(css.indexOf(".account-link") > -1, true);
   assert.equal(/#cart-bar\{[^}]*position:\s*fixed/.test(css), false);
 });

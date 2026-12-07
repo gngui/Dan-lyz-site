@@ -25,7 +25,8 @@ test("le bloc d'achat de la fiche n'est pas collé à l'écran", function () {
 
 test("le panier page a une icône et une grille, sans bandeau fixe", function () {
   assert.equal(/#cart-bar\{[^}]*position:\s*fixed/.test(css), false);
-  assert.match(css, /\.cart-link\{/);
+  assert.match(css, /\.cart-link(?:,\.account-link)?\{/);
+  assert.match(css, /\.account-link/);
   assert.match(css, /\.nav-end\{/);
   assert.match(css, /#cart-page/);
   assert.match(css, /#cart-page\s+\.cart-line\{[^}]*display:\s*grid/);

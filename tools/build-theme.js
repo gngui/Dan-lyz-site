@@ -119,8 +119,8 @@ function markCurrent(header) {
 function themeHeader(header) {
   var out = header;
   out = out.replace(
-    /<a href="\/account\/login">Connexion<\/a>/,
-    '{% if customer %}<a href="/account">Mon profil</a>{% else %}<a href="/account/login">Connexion</a>{% endif %}'
+    /<a href="\/account\/login" class="account-link" aria-label="Connexion">([\s\S]*?)<\/a>/,
+    '{% if customer %}<a href="/account" class="account-link" aria-label="Mon profil">$1</a>{% else %}<a href="/account/login" class="account-link" aria-label="Connexion">$1</a>{% endif %}'
   );
   out = out.replace(/href="panier\.html"/g, 'href="/cart"');
   return out;
