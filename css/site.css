@@ -30,9 +30,10 @@ h3{font-size:1.3rem}
 .skip:focus{top:12px}
 
 body > header{position:sticky;top:0;z-index:100;width:100%;background:#F7F1E8;border-bottom:1px solid rgba(191,145,80,.35);box-shadow:0 10px 24px -20px rgba(22,58,86,.55)}
-.nav{display:flex;align-items:center;justify-content:space-between;min-height:78px;background:#F7F1E8}
-.nav .logo img,.brandmark{height:54px;width:auto}
-.menu{display:flex;align-items:center;gap:1.8rem;font-size:.93rem;font-weight:500}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:1.5rem;min-height:78px;background:#F7F1E8}
+.nav .logo{flex-shrink:0;margin-right:clamp(2rem,4vw,3.5rem)}
+.nav .logo img,.brandmark{height:54px;width:auto;display:block}
+.menu{display:flex;align-items:center;gap:1.45rem;font-size:.93rem;font-weight:500;min-width:0}
 .menu a:not(.btn){position:relative;color:var(--teal)}
 .menu a:not(.btn)::after{content:"";position:absolute;left:0;bottom:-4px;width:0;height:2px;background:var(--gold);transition:width .25s}
 .menu a:not(.btn):hover::after,.menu a:not(.btn):focus-visible::after{width:100%}
